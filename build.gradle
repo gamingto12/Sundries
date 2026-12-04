@@ -1,3 +1,5 @@
+import java.text.SimpleDateFormat
+
 plugins {
     id 'java'
     id 'com.gorylenko.gradle-git-properties' version '2.5.7'
@@ -23,7 +25,7 @@ dependencies {
     compileOnly 'io.projectreactor:reactor-core:3.8.3'
 }
 
-tasks.withType(JavaCompile) {
+tasks.withType(JavaCompile).configureEach {
     options.encoding = 'UTF-8'
     options.release = project.property('javaVersion') as int
     options.compilerArgs.add('-parameters')
@@ -41,7 +43,7 @@ gitProperties {
     gitPropertiesName = 'git.properties'
 }
 
-task addBuildTimeToGitProperties {
+tasks.register('addBuildTimeToGitProperties') {
     dependsOn generateGitProperties
     doLast {
         def gitPropsFile = file("${projectDir}/src/main/resources/git.properties")
@@ -49,7 +51,7 @@ task addBuildTimeToGitProperties {
             def props = new Properties()
             props.load(new FileInputStream(gitPropsFile))
 
-            def dateFormat = new java.text.SimpleDateFormat('yyyy-MM-dd HH:mm:ss')
+            def dateFormat = new SimpleDateFormat('yyyy-MM-dd HH:mm:ss')
             props.setProperty('git.build.time', dateFormat.format(new Date()))
 
             def writer = new FileWriter(gitPropsFile)
