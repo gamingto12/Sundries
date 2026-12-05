@@ -4,17 +4,7 @@ messages:
   highlight_color: '#2a92c9'
 
 server:
-  rules:
-    - "<gold>1. <red>Don't (attempt to) crash the server."
-    - "<gold>2. <red>Don't (attempt to) spambot the server."
-    - "<gold>3. <red>Don't make any kind of threat to another player (DDoS, dox, death, etc.)"
-    - "<gold>4. <red>Don't flood the chat, this does include spamming"
-    - "<gold>5. <red>Don't modify another player's build without their permission"
-    - "<gold>6. <red>Don't abuse exploits, instead notify a staff member immediately"
-    - "<gold>7. <red>Don't (attempt to) get an innocent player banned"
-    - "<gold>8. <red>Don't post any links containing malware"
-    - "<gold>9. <red>Don't evade any kind of punishment"
-    - "<gold>10. <red>Sharing any personally identifiable information (PII) is prohibited"
+  rules: []
 
 teleport:
   invulnerability_seconds: 4

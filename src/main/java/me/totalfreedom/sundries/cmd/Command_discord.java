@@ -14,7 +14,7 @@ public class Command_discord extends SundriesCommand
     @Callback
     public void discord(final CommandSender sender)
     {
-        msg(sender,
+        success(sender,
                 """
                 <success>Here is the link to our Discord server:
                 <highlight><discord_invite>
