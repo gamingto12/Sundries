@@ -8,6 +8,7 @@ import org.bukkit.command.CommandSender;
 import org.bukkit.entity.Player;
 import org.bukkit.event.EventHandler;
 import org.bukkit.event.EventPriority;
+import org.bukkit.event.entity.PlayerDeathEvent;
 import org.bukkit.event.player.PlayerAdvancementDoneEvent;
 import org.bukkit.event.player.PlayerJoinEvent;
 import org.bukkit.event.player.PlayerQuitEvent;
@@ -264,8 +265,19 @@ public class VanishService extends FreedomService implements IVanishService
                 .ifPresent(message ->
                 {
                     event.message(null);
-                    final Component tagged = Component.textOfChildren(vanishedTag, message);
-                    onlineByAdmin().get(true).forEach(admin -> admin.sendMessage(tagged));
+                    tellAdmins(message);
+                });
+    }
+
+    @EventHandler
+    public void onPlayerDeath(PlayerDeathEvent event)
+    {
+        Optional.ofNullable(event.deathMessage())
+                .filter(message -> isVanished(event.getPlayer()))
+                .ifPresent(message ->
+                {
+                    event.deathMessage(null);
+                    tellAdmins(message);
                 });
     }
 
@@ -318,6 +330,15 @@ public class VanishService extends FreedomService implements IVanishService
                      .stream()
                      .map(Player.class::cast)
                      .collect(Collectors.partitioningBy(plugin.ranks()::isAdmin));
+    }
+
+    /**
+     * Sends a message that was hidden from everyone else for a vanished player to admins only, prefixed with the vanished tag.
+     */
+    private void tellAdmins(Component message)
+    {
+        final Component tagged = Component.textOfChildren(vanishedTag, message);
+        onlineByAdmin().get(true).forEach(admin -> admin.sendMessage(tagged));
     }
 
     private void refreshTabList(Player player)
