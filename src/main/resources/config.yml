@@ -31,6 +31,9 @@ homes:
 warps:
   max_per_player: 5
 
+kits:
+  max_per_player: 5
+
 vanish:
   # MiniMessage. Put in front of a vanished admin's name in the tab list, which only admins may see.
   tab_tag: '<highlight>[V] '

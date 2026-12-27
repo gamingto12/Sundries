@@ -15,6 +15,7 @@ public enum ConfigEntry
     TELEPORT_RANDOM_EXCLUDED_BIOMES("teleport.random_excluded_biomes"),
     HOMES_MAX_PER_PLAYER("homes.max_per_player"),
     WARPS_MAX_PER_PLAYER("warps.max_per_player"),
+    KITS_MAX_PER_PLAYER("kits.max_per_player"),
     VANISH_TAB_TAG("vanish.tab_tag"),
     VANISH_SILENT_TAB_TAG("vanish.silent_tab_tag"),
     VANISH_ACTION_BAR("vanish.action_bar"),

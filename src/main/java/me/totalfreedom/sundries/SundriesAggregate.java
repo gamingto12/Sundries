@@ -11,6 +11,7 @@ import me.totalfreedom.totalfreedommod.FreedomPlugin;
 import me.totalfreedom.sundries.cmd.CommandLoader;
 import me.totalfreedom.sundries.config.MainConfig;
 import me.totalfreedom.sundries.home.HomeService;
+import me.totalfreedom.sundries.kit.KitService;
 import me.totalfreedom.sundries.message.MessageService;
 import me.totalfreedom.sundries.teleport.RandomTeleportService;
 import me.totalfreedom.sundries.sql.SundriesDatabase;
@@ -51,6 +52,7 @@ public class SundriesAggregate
         services.register(TeleportRequestService.class, api -> new TeleportRequestService(api, config));
         services.register(HomeService.class, api -> new HomeService(api, config, database));
         services.register(WarpService.class, api -> new WarpService(api, database));
+        services.register(KitService.class, api -> new KitService(api, database));
         services.register(MessageService.class, api -> new MessageService(api, database));
         final VanishService vanish = services.register(VanishService.class, api -> new VanishService(api, config, database));
         services.register(VanishProtections.class, api -> new VanishProtections(api, vanish));
