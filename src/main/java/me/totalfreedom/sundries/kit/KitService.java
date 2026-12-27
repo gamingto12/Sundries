@@ -4,6 +4,9 @@ import java.sql.SQLException;
 import java.util.*;
 
 import org.bukkit.entity.Player;
+import org.bukkit.event.EventHandler;
+import org.bukkit.event.inventory.InventoryClickEvent;
+import org.bukkit.event.inventory.InventoryDragEvent;
 import org.bukkit.inventory.ItemStack;
 
 import me.totalfreedom.totalfreedommod.FreedomPlugin;
@@ -127,25 +130,50 @@ public class KitService extends FreedomService
     }
 
     /**
-     * Gives {@code player} a copy of each item in {@code kit} that TFM's item scan still accepts,
-     * so a kit saved before a new scanner rule can't skip past it. What doesn't fit drops at their feet.
+     * Copies of the items in {@code kit} that TFM's item scan still accepts, so a kit saved before
+     * a new scanner rule can't slip past it.
+     */
+    public List<ItemStack> acceptedItems(Kit kit)
+    {
+        return kit.items()
+                  .stream()
+                  .filter(item -> !plugin.itemValidator().isCursed(item))
+                  .map(ItemStack::clone)
+                  .toList();
+    }
+
+    /**
+     * Gives {@code player} the {@link #acceptedItems} of {@code kit}. What doesn't fit drops at their feet.
      *
      * @return How many items the scan rejected.
      */
     public int giveKit(Player player, Kit kit)
     {
-        final ItemStack[] accepted = kit.items()
-                                        .stream()
-                                        .filter(item -> !plugin.itemValidator().isCursed(item))
-                                        .map(ItemStack::clone)
-                                        .toArray(ItemStack[]::new);
+        final List<ItemStack> accepted = acceptedItems(kit);
 
         player.getInventory()
-              .addItem(accepted)
+              .addItem(accepted.toArray(ItemStack[]::new))
               .values()
               .forEach(overflow -> player.getWorld().dropItem(player.getLocation(), overflow));
 
-        return kit.items().size() - accepted.length;
+        return kit.items().size() - accepted.size();
+    }
+
+    /**
+     * getHolder(false), because a plain getHolder() snapshots a chest or barrel on every click.
+     */
+    @EventHandler(ignoreCancelled = true)
+    public void onInventoryClick(InventoryClickEvent event)
+    {
+        if (event.getView().getTopInventory().getHolder(false) instanceof KitPreview)
+            event.setCancelled(true);
+    }
+
+    @EventHandler(ignoreCancelled = true)
+    public void onInventoryDrag(InventoryDragEvent event)
+    {
+        if (event.getView().getTopInventory().getHolder(false) instanceof KitPreview)
+            event.setCancelled(true);
     }
 
     private void enqueue(Mono<Void> write, String name)
