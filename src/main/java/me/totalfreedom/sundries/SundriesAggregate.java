@@ -6,9 +6,11 @@ import java.util.Properties;
 import org.bukkit.plugin.ServicePriority;
 
 import me.totalfreedom.api.BuildInfo;
+import me.totalfreedom.api.afk.IAfkService;
 import me.totalfreedom.api.vanish.IVanishService;
 import me.totalfreedom.totalfreedommod.FreedomPlugin;
 import me.totalfreedom.sundries.cmd.CommandLoader;
+import me.totalfreedom.sundries.afk.AfkService;
 import me.totalfreedom.sundries.config.MainConfig;
 import me.totalfreedom.sundries.home.HomeService;
 import me.totalfreedom.sundries.kit.KitService;
@@ -56,6 +58,7 @@ public class SundriesAggregate
         services.register(KitService.class, api -> new KitService(api, database));
         services.register(MessageService.class, api -> new MessageService(api, database));
         services.register(MailService.class, api -> new MailService(api, config, database));
+        final AfkService afk = services.register(AfkService.class, api -> new AfkService(api, config));
         final VanishService vanish = services.register(VanishService.class, api -> new VanishService(api, config, database));
         services.register(VanishProtections.class, api -> new VanishProtections(api, vanish));
         services.register(VanishCompletions.class, api -> new VanishCompletions(api));
@@ -63,6 +66,7 @@ public class SundriesAggregate
 
         services.start();
         plugin.getServer().getServicesManager().register(IVanishService.class, vanish, plugin, ServicePriority.Normal);
+        plugin.getServer().getServicesManager().register(IAfkService.class, afk, plugin, ServicePriority.Normal);
     }
 
     public void disable()

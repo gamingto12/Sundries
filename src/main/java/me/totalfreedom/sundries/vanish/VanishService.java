@@ -300,7 +300,8 @@ public class VanishService extends FreedomService implements IVanishService
         subject.closeInventory();
 
         final boolean vanished = isVanished(subject);
-        subject.setSleepingIgnored(vanished);
+        // AFK sets the same flag, so keep it on while either needs it
+        subject.setSleepingIgnored(vanished || plugin.afk().isAfk(subject));
         subject.setAffectsSpawning(!vanished);
         subject.setCollidable(!vanished);
 
@@ -333,11 +334,13 @@ public class VanishService extends FreedomService implements IVanishService
     }
 
     /**
-     * Sends a message that was hidden from everyone else for a vanished player to admins only, prefixed with the vanished tag.
+     * Sends a message that was hidden from everyone else for a vanished player to admins and the
+     * console only, prefixed with the vanished tag.
      */
     private void tellAdmins(Component message)
     {
         final Component tagged = Component.textOfChildren(vanishedTag, message);
+        server.getConsoleSender().sendMessage(tagged);
         onlineByAdmin().get(true).forEach(admin -> admin.sendMessage(tagged));
     }
 

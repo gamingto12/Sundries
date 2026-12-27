@@ -43,6 +43,15 @@ mail:
   # /mail sendall only reaches players who joined within this many days.
   sendall_days: 30
 
+afk:
+  # Seconds without moving, interacting, chatting, fishing, or running a command before a player
+  # goes AFK. 0 turns it off.
+  auto_seconds: 300
+  # MiniMessage. <player> is the player's display name, so their nickname if they have one. Send
+  # to everyone, or, if they're vanished, only to those who can see them, after vanish's vanished_tag.
+  now_afk: '<gray>* <player> is now AFK.'
+  no_longer_afk: '<gray>* <player> is no longer AFK.'
+
 vanish:
   # MiniMessage. Put in front of a vanished admin's name in the tab list, which only admins may see.
   tab_tag: '<highlight>[V] '

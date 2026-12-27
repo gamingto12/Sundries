@@ -70,6 +70,10 @@ public abstract class MessageCommand extends SundriesCommand
                 Placeholder.unparsed("message", message));
 
         messages().recordMessage(messageId(sender), messageId(target));
+
+        if (target instanceof Player recipient && plugin().afk().isAfk(recipient))
+            msg(sender, "<gray><target> is AFK and may not reply.",
+                    senderName("target", recipient));
     }
 
     /**
