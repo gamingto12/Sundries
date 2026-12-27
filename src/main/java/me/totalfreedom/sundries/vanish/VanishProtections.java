@@ -1,5 +1,8 @@
 package me.totalfreedom.sundries.vanish;
 
+import java.util.EnumSet;
+import java.util.Set;
+
 import org.bukkit.entity.Player;
 import org.bukkit.event.EventHandler;
 import org.bukkit.event.block.BlockReceiveGameEvent;
@@ -22,6 +25,9 @@ import me.totalfreedom.totalfreedommod.FreedomService;
  */
 public class VanishProtections extends FreedomService
 {
+    // The void, because cancelling it would leave a vanished admin falling forever; /kill and /suicide, because they're on purpose
+    private static final Set<DamageCause> LET_THROUGH = EnumSet.of(DamageCause.VOID, DamageCause.KILL, DamageCause.SUICIDE);
+
     private final VanishService vanish;
 
     public VanishProtections(FreedomPlugin plugin, VanishService vanish)
@@ -65,14 +71,14 @@ public class VanishProtections extends FreedomService
     }
 
     /**
-     * The void is let through, since cancelling it would leave a vanished admin falling forever.
+     * The void, /kill, and /suicide are let through, since none of them can give the admin away.
      */
     @EventHandler(ignoreCancelled = true)
     public void onEntityDamage(EntityDamageEvent event)
     {
         if (event.getEntity() instanceof Player player
                 && vanish.isVanished(player)
-                && event.getCause() != DamageCause.VOID)
+                && !LET_THROUGH.contains(event.getCause()))
             event.setCancelled(true);
     }
 
