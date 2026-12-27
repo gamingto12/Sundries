@@ -24,7 +24,6 @@ public enum ConfigEntry
     AFK_NOW_AFK("afk.now_afk"),
     AFK_NO_LONGER_AFK("afk.no_longer_afk"),
     VANISH_TAB_TAG("vanish.tab_tag"),
-    VANISH_SILENT_TAB_TAG("vanish.silent_tab_tag"),
     VANISH_ACTION_BAR("vanish.action_bar"),
     VANISH_SILENT_ACTION_BAR("vanish.silent_action_bar"),
     VANISH_ACTION_BAR_INTERVAL_TICKS("vanish.action_bar_interval_ticks"),

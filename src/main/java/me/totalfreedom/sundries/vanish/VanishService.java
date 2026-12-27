@@ -57,7 +57,6 @@ public class VanishService extends FreedomService implements IVanishService
     private Component fakeTag = Component.empty();
     private Component vanishedTag = Component.empty();
     private Component tabTag = Component.empty();
-    private Component silentTabTag = Component.empty();
     private Component actionBar = Component.empty();
     private Component silentActionBar = Component.empty();
     private BukkitTask actionBarTask;
@@ -75,7 +74,6 @@ public class VanishService extends FreedomService implements IVanishService
         fakeTag = config.getComponent(ConfigEntry.VANISH_FAKE_TAG);
         vanishedTag = config.getComponent(ConfigEntry.VANISH_VANISHED_TAG);
         tabTag = config.getComponent(ConfigEntry.VANISH_TAB_TAG);
-        silentTabTag = config.getComponent(ConfigEntry.VANISH_SILENT_TAB_TAG);
         actionBar = config.getComponent(ConfigEntry.VANISH_ACTION_BAR);
         silentActionBar = config.getComponent(ConfigEntry.VANISH_SILENT_ACTION_BAR);
 
@@ -151,7 +149,7 @@ public class VanishService extends FreedomService implements IVanishService
         applyVisibility(player);
         save(repository.save(nameKey(player), silent), player);
         player.sendActionBar(silent ? silentActionBar : actionBar);
-        refreshTabList(player);
+        refreshDisplay(player);
     }
 
     public void unvanish(Player player)
@@ -161,7 +159,7 @@ public class VanishService extends FreedomService implements IVanishService
         applyVisibility(player);
         save(repository.delete(nameKey(player)), player);
         player.sendActionBar(Component.empty());
-        refreshTabList(player);
+        refreshDisplay(player);
     }
 
     /**
@@ -190,10 +188,8 @@ public class VanishService extends FreedomService implements IVanishService
     @Override
     public Component tabListTag(Player player)
     {
-        if (!isVanished(player))
-            return Component.empty();
-
-        return isSilent(player) ? silentTabTag : tabTag;
+        // Always the same tag, silent or not; only the action bar tells the admin which they are
+        return isVanished(player) ? tabTag : Component.empty();
     }
 
     /**
@@ -288,6 +284,7 @@ public class VanishService extends FreedomService implements IVanishService
 
         vanishedOnline.add(player.getUniqueId());
         applyVisibility(player);
+        refreshDisplay(player);
     }
 
     /**
@@ -344,9 +341,13 @@ public class VanishService extends FreedomService implements IVanishService
         onlineByAdmin().get(true).forEach(admin -> admin.sendMessage(tagged));
     }
 
-    private void refreshTabList(Player player)
+    /**
+     * Redraws {@code player}'s tab list entry and nametag, which both carry the vanish tag.
+     */
+    private void refreshDisplay(Player player)
     {
         plugin.services().get(TabList.class).ifPresent(tabList -> tabList.refresh(player));
+        plugin.ranks().updatePlayerTeam(player);
     }
 
     private void sendActionBars()
