@@ -32,4 +32,37 @@ homes:
   max_per_player: 3
 
 warps:
-  max_per_player: 5
+  max_per_player: 10
+
+kits:
+  max_per_player: 10
+
+mail:
+  max_length: 256
+  # How many mails one player can send in any one minute.
+  per_minute: 5
+  # New mail is refused once an inbox holds this many, read or not.
+  max_inbox: 100
+  # /mail sendall only reaches players who joined within this many days.
+  sendall_days: 30
+
+afk:
+  # Seconds without moving, interacting, chatting, fishing, or running a command before a player
+  # goes AFK. 0 turns it off.
+  auto_seconds: 300
+  # MiniMessage. <player> is the player's display name, so their nickname if they have one. Send
+  # to everyone, or, if they're vanished, only to those who can see them, after vanish's vanished_tag.
+  now_afk: '<gray>* <player> is now AFK.'
+  no_longer_afk: '<gray>* <player> is no longer AFK.'
+
+vanish:
+  # MiniMessage. Put in front of a vanished admin's name in the tab list and nametag, which only
+  # admins may see. The same for silent vanish; only the action bar shows [S].
+  tab_tag: '<highlight>[V] '
+  # Shown above the hotbar while vanished, re-sent every action_bar_interval_ticks (20 = 1 second).
+  action_bar: '<success>You are vanished <highlight>[V]'
+  silent_action_bar: '<success>You are vanished <highlight>[S]'
+  action_bar_interval_ticks: 40
+  # Put in front of the join and quit messages admins see for a vanished admin.
+  fake_tag: '<success>[fake] '
+  vanished_tag: '<success>[vanished] '

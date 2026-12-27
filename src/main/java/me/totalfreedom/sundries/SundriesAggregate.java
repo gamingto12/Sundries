@@ -3,17 +3,27 @@ package me.totalfreedom.sundries;
 import java.io.InputStream;
 import java.util.Properties;
 
+import org.bukkit.plugin.ServicePriority;
+
 import me.totalfreedom.api.BuildInfo;
-import me.totalfreedom.api.FreedomAPI;
-import me.totalfreedom.api.framework.IServiceManager;
+import me.totalfreedom.api.afk.IAfkService;
+import me.totalfreedom.api.vanish.IVanishService;
+import me.totalfreedom.totalfreedommod.FreedomPlugin;
 import me.totalfreedom.sundries.cmd.CommandLoader;
+import me.totalfreedom.sundries.afk.AfkService;
 import me.totalfreedom.sundries.config.MainConfig;
 import me.totalfreedom.sundries.home.HomeService;
+import me.totalfreedom.sundries.kit.KitService;
+import me.totalfreedom.sundries.mail.MailService;
+import me.totalfreedom.sundries.message.MessageService;
 import me.totalfreedom.sundries.teleport.RandomTeleportService;
 import me.totalfreedom.sundries.sql.SundriesDatabase;
 import me.totalfreedom.sundries.teleport.TeleportService;
 import me.totalfreedom.sundries.teleport.TeleportRequestService;
 import me.totalfreedom.sundries.util.FLog;
+import me.totalfreedom.sundries.vanish.VanishService;
+import me.totalfreedom.sundries.vanish.VanishProtections;
+import me.totalfreedom.sundries.vanish.VanishCompletions;
 import me.totalfreedom.sundries.warp.WarpService;
 import me.totalfreedom.totalfreedommod.framework.ServiceManager;
 
@@ -25,7 +35,7 @@ public class SundriesAggregate
     private BuildInfo buildInfo;
     private MainConfig config;
 
-    public SundriesAggregate(Sundries plugin, FreedomAPI api)
+    public SundriesAggregate(Sundries plugin, FreedomPlugin api)
     {
         this.plugin = plugin;
         this.services = new ServiceManager(api);
@@ -45,9 +55,18 @@ public class SundriesAggregate
         services.register(TeleportRequestService.class, api -> new TeleportRequestService(api, config));
         services.register(HomeService.class, api -> new HomeService(api, config, database));
         services.register(WarpService.class, api -> new WarpService(api, database));
+        services.register(KitService.class, api -> new KitService(api, database));
+        services.register(MessageService.class, api -> new MessageService(api, database));
+        services.register(MailService.class, api -> new MailService(api, config, database));
+        final AfkService afk = services.register(AfkService.class, api -> new AfkService(api, config));
+        final VanishService vanish = services.register(VanishService.class, api -> new VanishService(api, config, database));
+        services.register(VanishProtections.class, api -> new VanishProtections(api, vanish));
+        services.register(VanishCompletions.class, api -> new VanishCompletions(api));
         services.register(CommandLoader.class, CommandLoader::new);
 
         services.start();
+        plugin.getServer().getServicesManager().register(IVanishService.class, vanish, plugin, ServicePriority.Normal);
+        plugin.getServer().getServicesManager().register(IAfkService.class, afk, plugin, ServicePriority.Normal);
     }
 
     public void disable()
@@ -55,7 +74,7 @@ public class SundriesAggregate
         services.stop();
     }
 
-    public IServiceManager services()
+    public ServiceManager services()
     {
         return services;
     }

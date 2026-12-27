@@ -14,8 +14,21 @@ public enum ConfigEntry
     TELEPORT_RANDOM_COOLDOWN_SECONDS("teleport.random_cooldown_seconds"),
     TELEPORT_RANDOM_EXCLUDED_BIOMES("teleport.random_excluded_biomes"),
     HOMES_MAX_PER_PLAYER("homes.max_per_player"),
-    SERVER_RULES("server.rules"),
-    WARPS_MAX_PER_PLAYER("warps.max_per_player");
+    WARPS_MAX_PER_PLAYER("warps.max_per_player"),
+    KITS_MAX_PER_PLAYER("kits.max_per_player"),
+    MAIL_MAX_LENGTH("mail.max_length"),
+    MAIL_PER_MINUTE("mail.per_minute"),
+    MAIL_MAX_INBOX("mail.max_inbox"),
+    MAIL_SENDALL_DAYS("mail.sendall_days"),
+    AFK_AUTO_SECONDS("afk.auto_seconds"),
+    AFK_NOW_AFK("afk.now_afk"),
+    AFK_NO_LONGER_AFK("afk.no_longer_afk"),
+    VANISH_TAB_TAG("vanish.tab_tag"),
+    VANISH_ACTION_BAR("vanish.action_bar"),
+    VANISH_SILENT_ACTION_BAR("vanish.silent_action_bar"),
+    VANISH_ACTION_BAR_INTERVAL_TICKS("vanish.action_bar_interval_ticks"),
+    VANISH_FAKE_TAG("vanish.fake_tag"),
+    VANISH_VANISHED_TAG("vanish.vanished_tag");
 
     private final String path;
 

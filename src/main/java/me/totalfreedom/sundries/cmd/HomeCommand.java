@@ -3,12 +3,12 @@ package me.totalfreedom.sundries.cmd;
 import java.util.List;
 import java.util.Optional;
 import java.util.stream.Stream;
+import me.totalfreedom.api.player.IPlayerData;
 
 import org.bukkit.entity.Player;
 
 import me.totalfreedom.sundries.home.HomeService;
 import me.totalfreedom.totalfreedommod.cmd.internal.FuzzyMatch;
-import me.totalfreedom.totalfreedommod.player.PlayerData;
 
 public abstract class HomeCommand extends SundriesCommand
 {
@@ -31,8 +31,8 @@ public abstract class HomeCommand extends SundriesCommand
             return matchingHomes(sender, partial);
 
         return Stream.concat(matchingHomes(sender, partial).stream(), visibleNames(sender, partial).stream())
-                .distinct()
-                .toList();
+                     .distinct()
+                     .toList();
     }
 
     /**
@@ -44,19 +44,19 @@ public abstract class HomeCommand extends SundriesCommand
             return List.of();
 
         return Optional.ofNullable(server().getPlayerExact(priorArgs.getFirst()))
-                .map(owner -> FuzzyMatch.filter(homes().getHomeNames(owner.getUniqueId()), partial))
-                .orElse(List.of());
+                       .map(owner -> FuzzyMatch.filter(homes().getHomeNames(owner.getUniqueId()), partial))
+                       .orElse(List.of());
     }
 
     /**
      * @return The player with that name, or empty if there isn't one and {@code sender} was told.
      */
-    protected Optional<PlayerData> findPlayer(Player sender, String name)
+    protected Optional<IPlayerData> findPlayer(Player sender, String name)
     {
-        final Optional<PlayerData> data = Optional.ofNullable(plugin().players().getData(name));
+        final Optional<IPlayerData> data = Optional.ofNullable(plugin().players().getData(name));
 
         if (data.isEmpty())
-            sender.sendMessage(PLAYER_NOT_FOUND);
+            msg(sender, PLAYER_NOT_FOUND);
 
         return data;
     }
