@@ -2,6 +2,7 @@ package me.totalfreedom.sundries.cmd;
 
 import java.util.*;
 
+import net.kyori.adventure.text.Component;
 import net.kyori.adventure.text.minimessage.tag.resolver.Placeholder;
 import net.kyori.adventure.text.minimessage.tag.resolver.TagResolver;
 
@@ -9,6 +10,7 @@ import org.bukkit.command.CommandSender;
 import org.bukkit.entity.Player;
 
 import me.totalfreedom.sundries.message.MessageService;
+import me.totalfreedom.sundries.util.ChatFormatting;
 
 public abstract class MessageCommand extends SundriesCommand
 {
@@ -61,13 +63,15 @@ public abstract class MessageCommand extends SundriesCommand
             return;
         }
 
+        final Component formatted = ChatFormatting.format(message);
+
         success(sender, "<success>[you -> <highlight><target></highlight>] <white><message>",
                 senderName("target", target),
-                Placeholder.unparsed("message", message));
+                Placeholder.component("message", formatted));
 
         success(target, "<success>[<highlight><sender></highlight> -> you] <white><message>",
                 senderName("sender", sender),
-                Placeholder.unparsed("message", message));
+                Placeholder.component("message", formatted));
 
         messages().recordMessage(messageId(sender), messageId(target));
 

@@ -26,6 +26,7 @@ import me.totalfreedom.api.player.IPlayerData;
 import me.totalfreedom.sundries.config.ConfigEntry;
 import me.totalfreedom.sundries.config.MainConfig;
 import me.totalfreedom.sundries.sql.SundriesDatabase;
+import me.totalfreedom.sundries.util.ChatFormatting;
 import me.totalfreedom.sundries.util.FLog;
 import me.totalfreedom.totalfreedommod.FreedomPlugin;
 import me.totalfreedom.totalfreedommod.FreedomService;
@@ -286,7 +287,7 @@ public class MailService extends FreedomService
                 Placeholder.parsed("new", mail.read() ? "" : "<success>[new]</success> "),
                 Placeholder.unparsed("sender", senderName(mail.sender())),
                 Placeholder.unparsed("sent", SENT_FORMAT.format(mail.sentAt())),
-                Placeholder.unparsed("message", mail.message()));
+                Placeholder.component("message", ChatFormatting.format(mail.message())));
     }
 
     /**
