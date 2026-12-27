@@ -40,6 +40,8 @@ mail:
   per_minute: 5
   # New mail is refused once an inbox holds this many, read or not.
   max_inbox: 100
+  # /mail sendall only reaches players who joined within this many days.
+  sendall_days: 30
 
 vanish:
   # MiniMessage. Put in front of a vanished admin's name in the tab list, which only admins may see.
