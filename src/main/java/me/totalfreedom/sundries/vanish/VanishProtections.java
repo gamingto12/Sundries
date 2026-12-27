@@ -4,6 +4,7 @@ import java.util.EnumSet;
 import java.util.Set;
 
 import org.bukkit.entity.Player;
+import org.bukkit.event.block.Action;
 import org.bukkit.event.EventHandler;
 import org.bukkit.event.block.BlockReceiveGameEvent;
 import org.bukkit.event.entity.EntityDamageEvent;
@@ -12,6 +13,7 @@ import org.bukkit.event.entity.EntityPickupItemEvent;
 import org.bukkit.event.entity.EntityTargetEvent;
 import org.bukkit.event.entity.ProjectileHitEvent;
 import org.bukkit.event.player.PlayerPickupArrowEvent;
+import org.bukkit.event.player.PlayerInteractEvent;
 
 import com.destroystokyo.paper.event.player.PlayerPickupExperienceEvent;
 
@@ -20,8 +22,9 @@ import me.totalfreedom.totalfreedommod.FreedomService;
 
 /**
  * Keeps a vanished admin from touching the world in ways that would give them away: they pick
- * nothing up, mobs ignore them, nothing hurts them, projectiles pass through them, and sculk
- * doesn't hear them. They can still hurt others, build, chat, and use blocks as normal.
+ * nothing up, mobs ignore them, nothing hurts them, projectiles pass through them, sculk
+ * doesn't hear them, and pressure plates and tripwire don't feel them. They can still hurt others,
+ * build, chat, and use blocks as normal.
  */
 public class VanishProtections extends FreedomService
 {
@@ -101,6 +104,17 @@ public class VanishProtections extends FreedomService
     public void onBlockReceiveGameEvent(BlockReceiveGameEvent event)
     {
         if (event.getEntity() instanceof Player player && vanish.isVanished(player))
+            event.setCancelled(true);
+    }
+
+    /**
+     * Pressure plates, tripwire, farmland, turtle eggs, and redstone ore ignore a vanished admin
+     * walking over them, as they would a spectator.
+     */
+    @EventHandler
+    public void onPlayerInteract(PlayerInteractEvent event)
+    {
+        if (event.getAction() == Action.PHYSICAL && vanish.isVanished(event.getPlayer()))
             event.setCancelled(true);
     }
 }
