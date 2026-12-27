@@ -59,7 +59,8 @@ public class VanishService extends FreedomService implements IVanishService
     private Component tabTag = Component.empty();
     private Component actionBar = Component.empty();
     private Component silentActionBar = Component.empty();
-    private BukkitTask actionBarTask;
+    private Component lostAdminMessage = Component.empty();
+    private BukkitTask tickTask;
 
     public VanishService(FreedomPlugin plugin, MainConfig config, SundriesDatabase database)
     {
@@ -76,6 +77,7 @@ public class VanishService extends FreedomService implements IVanishService
         tabTag = config.getComponent(ConfigEntry.VANISH_TAB_TAG);
         actionBar = config.getComponent(ConfigEntry.VANISH_ACTION_BAR);
         silentActionBar = config.getComponent(ConfigEntry.VANISH_SILENT_ACTION_BAR);
+        lostAdminMessage = config.getComponent(ConfigEntry.VANISH_LOST_ADMIN);
 
         try
         {
@@ -91,7 +93,7 @@ public class VanishService extends FreedomService implements IVanishService
         server.getOnlinePlayers().forEach(this::restore);
 
         final long interval = Math.max(1, config.getInteger(ConfigEntry.VANISH_ACTION_BAR_INTERVAL_TICKS));
-        actionBarTask = server.getScheduler().runTaskTimer(plugin, this::sendActionBars, interval, interval);
+        tickTask = server.getScheduler().runTaskTimer(plugin, this::tick, interval, interval);
     }
 
     /**
@@ -102,8 +104,8 @@ public class VanishService extends FreedomService implements IVanishService
     public void onStop()
     {
         writes.await(SAVE_TIMEOUT_MILLIS);
-        if (actionBarTask != null)
-            actionBarTask.cancel();
+        if (tickTask != null)
+            tickTask.cancel();
         silentByName.clear();
         vanishedOnline.clear();
     }
@@ -277,10 +279,20 @@ public class VanishService extends FreedomService implements IVanishService
                 });
     }
 
+    /**
+     * Applies stored vanish to a joining admin. Anyone else is shown to everyone, because Bukkit
+     * remembers who hid a player across a relog, and so does the metadata across a reload. Without
+     * this, someone who lost admin, or an impostor on a vanished admin's name, would stay invisible
+     * to whoever was online before.
+     */
     private void restore(Player player)
     {
         if (!silentByName.containsKey(nameKey(player)) || !plugin.ranks().isAdmin(player))
+        {
+            player.removeMetadata(VANISHED_METADATA, plugin);
+            updateViewers(player);
             return;
+        }
 
         vanishedOnline.add(player.getUniqueId());
         applyVisibility(player);
@@ -307,6 +319,15 @@ public class VanishService extends FreedomService implements IVanishService
         else
             subject.removeMetadata(VANISHED_METADATA, plugin);
 
+        updateViewers(subject);
+    }
+
+    /**
+     * Shows {@code subject} to every other online player allowed to see them, and hides them
+     * from the rest.
+     */
+    private void updateViewers(Player subject)
+    {
         server.getOnlinePlayers()
               .stream()
               .filter(viewer -> !viewer.equals(subject))
@@ -350,12 +371,53 @@ public class VanishService extends FreedomService implements IVanishService
         plugin.ranks().updatePlayerTeam(player);
     }
 
+    private void tick()
+    {
+        recheckRanks();
+        sendActionBars();
+    }
+
     private void sendActionBars()
     {
         vanishedOnline.stream()
                       .map(server::getPlayer)
                       .filter(Objects::nonNull)
                       .forEach(player -> player.sendActionBar(isSilent(player) ? silentActionBar : actionBar));
+    }
+
+    /**
+     * Keeps vanish in step with ranks, which TFM changes without telling Sundries. Anyone vanished
+     * who is no longer admin is unvanished, and every vanished player is shown to or hidden from
+     * each viewer again, so promoting or demoting a viewer takes effect too.
+     */
+    private void recheckRanks()
+    {
+        // Collected first, since unvanishing removes from vanishedOnline
+        vanishedOnline.stream()
+                      .map(server::getPlayer)
+                      .filter(Objects::nonNull)
+                      .filter(player -> !plugin.ranks().isAdmin(player))
+                      .toList()
+                      .forEach(this::dropLostAdmin);
+
+        vanishedOnline.stream()
+                      .map(server::getPlayer)
+                      .filter(Objects::nonNull)
+                      .forEach(this::updateViewers);
+    }
+
+    /**
+     * Unvanishes {@code player} after they lost admin, with a fake join unless they vanished
+     * silently, since non-admins last saw them leave.
+     */
+    private void dropLostAdmin(Player player)
+    {
+        final boolean silent = isSilent(player);
+        unvanish(player);
+        if (!silent)
+            announceFakeJoin(player);
+
+        player.sendMessage(lostAdminMessage);
     }
 
     private void save(Mono<Void> write, Player player)

@@ -28,7 +28,8 @@ public enum ConfigEntry
     VANISH_SILENT_ACTION_BAR("vanish.silent_action_bar"),
     VANISH_ACTION_BAR_INTERVAL_TICKS("vanish.action_bar_interval_ticks"),
     VANISH_FAKE_TAG("vanish.fake_tag"),
-    VANISH_VANISHED_TAG("vanish.vanished_tag");
+    VANISH_VANISHED_TAG("vanish.vanished_tag"),
+    VANISH_LOST_ADMIN("vanish.lost_admin");
 
     private final String path;
 
