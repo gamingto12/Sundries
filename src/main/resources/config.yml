@@ -29,10 +29,10 @@ homes:
   max_per_player: 3
 
 warps:
-  max_per_player: 5
+  max_per_player: 10
 
 kits:
-  max_per_player: 5
+  max_per_player: 10
 
 vanish:
   # MiniMessage. Put in front of a vanished admin's name in the tab list, which only admins may see.
