@@ -3,11 +3,18 @@ package me.totalfreedom.sundries.warp;
 import java.sql.SQLException;
 import java.util.*;
 
+import org.bukkit.entity.Player;
 import org.bukkit.Location;
 
+import net.kyori.adventure.text.minimessage.MiniMessage;
+import net.kyori.adventure.text.minimessage.tag.resolver.Placeholder;
+import net.kyori.adventure.text.minimessage.tag.resolver.TagResolver;
+
 import me.totalfreedom.totalfreedommod.FreedomPlugin;
+import me.totalfreedom.sundries.config.MainConfig;
 import me.totalfreedom.sundries.sql.SundriesDatabase;
 import me.totalfreedom.sundries.teleport.StoredLocation;
+import me.totalfreedom.sundries.teleport.TeleportService;
 import me.totalfreedom.sundries.util.FLog;
 import me.totalfreedom.totalfreedommod.FreedomService;
 import me.totalfreedom.totalfreedommod.sql.PersistenceQueue;
@@ -18,14 +25,18 @@ public class WarpService extends FreedomService
 {
     private static final long SAVE_TIMEOUT_MILLIS = 5000L;
 
+    private final MainConfig config;
     private final WarpRepository repository;
+    private final TeleportService teleports;
     private final PersistenceQueue writes = new PersistenceQueue("warp");
     private final Map<String, Warp> warps = new HashMap<>();
 
-    public WarpService(FreedomPlugin plugin, SundriesDatabase database)
+    public WarpService(FreedomPlugin plugin, MainConfig config, SundriesDatabase database, TeleportService teleports)
     {
         super(plugin);
+        this.config = config;
         this.repository = new WarpRepository(database);
+        this.teleports = teleports;
     }
 
     @Override
@@ -84,6 +95,31 @@ public class WarpService extends FreedomService
     }
 
     /**
+     * Teleports {@code player} to {@code warp} and tells them how it went. {@code /warp} and
+     * {@code [Warp]} signs both go through here.
+     */
+    public void warpTo(Player player, Warp warp)
+    {
+        final Optional<Location> destination = warp.location().toLocation();
+
+        if (destination.isEmpty())
+        {
+            tell(player, "<red>The world that warp is in isn't available.");
+            return;
+        }
+
+        teleports.teleport(player, destination.get(), false)
+                 .thenAccept(teleported ->
+                 {
+                     if (teleported)
+                         tell(player, "<success>Teleported to warp <highlight><warp></highlight>.",
+                                 Placeholder.unparsed("warp", warp.name()));
+                     else
+                         tell(player, "<red>Could not teleport to that warp safely.");
+                 });
+    }
+
+    /**
      * Saves a warp at {@code location}. Moving an existing warp keeps its original creator, so
      * an admin moving it doesn't take it over, but takes the case {@code name} was typed in.
      */
@@ -134,5 +170,10 @@ public class WarpService extends FreedomService
     private static String normalize(String name)
     {
         return name.toLowerCase(Locale.ROOT);
+    }
+
+    private void tell(Player player, String message, TagResolver... resolvers)
+    {
+        player.sendMessage(MiniMessage.miniMessage().deserialize(message, config.getMessageColors(), TagResolver.resolver(resolvers)));
     }
 }

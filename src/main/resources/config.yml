@@ -34,6 +34,10 @@ warps:
 kits:
   max_per_player: 15
 
+signs:
+  # How many times a second one player can use signs, the same as Essentials's sign-use-per-second.
+  uses_per_second: 4
+
 mail:
   max_length: 256
   # How many mails one player can send in any one minute.

@@ -18,6 +18,8 @@ import me.totalfreedom.sundries.kit.KitService;
 import me.totalfreedom.sundries.mail.MailService;
 import me.totalfreedom.sundries.message.MessageService;
 import me.totalfreedom.sundries.teleport.RandomTeleportService;
+import me.totalfreedom.sundries.sign.SignService;
+import me.totalfreedom.sundries.sign.WarpSign;
 import me.totalfreedom.sundries.sql.SundriesDatabase;
 import me.totalfreedom.sundries.teleport.TeleportService;
 import me.totalfreedom.sundries.teleport.TeleportRequestService;
@@ -56,7 +58,7 @@ public class SundriesAggregate
         services.register(RandomTeleportService.class, api -> new RandomTeleportService(api, config, teleports));
         services.register(TeleportRequestService.class, api -> new TeleportRequestService(api, config));
         final HomeService homes = services.register(HomeService.class, api -> new HomeService(api, config, database));
-        final WarpService warps = services.register(WarpService.class, api -> new WarpService(api, database));
+        final WarpService warps = services.register(WarpService.class, api -> new WarpService(api, config, database, teleports));
         final KitService kits = services.register(KitService.class, api -> new KitService(api, database));
         final MailService mail = services.register(MailService.class, api -> new MailService(api, config, database));
         services.register(MessageService.class, api -> new MessageService(api, database));
@@ -68,6 +70,8 @@ public class SundriesAggregate
         services.register(VanishProtections.class, api -> new VanishProtections(api, vanish));
         services.register(VanishCompletions.class, api -> new VanishCompletions(api));
         services.register(EssentialsImporter.class, api -> new EssentialsImporter(api, config, homes, warps, mail, kits));
+        final SignService signs = services.register(SignService.class, api -> new SignService(api, config));
+        signs.register(new WarpSign(warps));
         services.register(CommandLoader.class, CommandLoader::new);
 
         services.start();
