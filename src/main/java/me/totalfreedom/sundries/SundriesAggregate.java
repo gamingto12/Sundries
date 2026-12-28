@@ -18,13 +18,17 @@ import me.totalfreedom.sundries.kit.KitService;
 import me.totalfreedom.sundries.mail.MailService;
 import me.totalfreedom.sundries.message.MessageService;
 import me.totalfreedom.sundries.teleport.RandomTeleportService;
+import me.totalfreedom.sundries.sign.EnchantSign;
 import me.totalfreedom.sundries.sign.GameModeSign;
 import me.totalfreedom.sundries.sign.HealSign;
 import me.totalfreedom.sundries.sign.KitSign;
+import me.totalfreedom.sundries.sign.LoomSign;
 import me.totalfreedom.sundries.sign.MailSign;
 import me.totalfreedom.sundries.sign.RandomTeleportSign;
 import me.totalfreedom.sundries.sign.SignService;
+import me.totalfreedom.sundries.sign.TimeSign;
 import me.totalfreedom.sundries.sign.WarpSign;
+import me.totalfreedom.sundries.sign.WeatherSign;
 import me.totalfreedom.sundries.sql.SundriesDatabase;
 import me.totalfreedom.sundries.teleport.TeleportService;
 import me.totalfreedom.sundries.teleport.TeleportRequestService;
@@ -82,6 +86,10 @@ public class SundriesAggregate
         signs.register(new MailSign(mail));
         signs.register(new HealSign());
         signs.register(new GameModeSign());
+        signs.register(new LoomSign());
+        signs.register(new TimeSign());
+        signs.register(new WeatherSign());
+        signs.register(new EnchantSign());
         services.register(CommandLoader.class, CommandLoader::new);
 
         services.start();
