@@ -84,6 +84,48 @@ public class HomeRepository
         }).subscribeOn(Schedulers.boundedElastic());
     }
 
+    /**
+     * Inserts {@code homes} in one transaction, leaving alone any home already stored under the
+     * same name, so an import can be run again.
+     *
+     * @return How many homes were new.
+     */
+    public Mono<Integer> importHomes(Map<UUID, List<Home>> homes)
+    {
+        return Mono.fromCallable(() ->
+        {
+            try (Connection connection = database.borrowConnection();
+                 PreparedStatement statement = connection.prepareStatement(
+                        "INSERT OR IGNORE INTO home (uuid, name, world, x, y, z, yaw, pitch) VALUES (?, ?, ?, ?, ?, ?, ?, ?)"))
+            {
+                connection.setAutoCommit(false);
+
+                // Loops, since the statement calls throw SQLException, which a lambda can't
+                for (final Map.Entry<UUID, List<Home>> entry : homes.entrySet())
+                {
+                    for (final Home home : entry.getValue())
+                    {
+                        statement.setString(1, entry.getKey().toString());
+                        statement.setString(2, home.name());
+                        statement.setString(3, home.location().world());
+                        statement.setDouble(4, home.location().x());
+                        statement.setDouble(5, home.location().y());
+                        statement.setDouble(6, home.location().z());
+                        statement.setFloat(7, home.location().yaw());
+                        statement.setFloat(8, home.location().pitch());
+                        statement.addBatch();
+                    }
+                }
+
+                // An ignored row counts 0, so the sum is the new ones
+                final int added = Arrays.stream(statement.executeBatch())
+                                        .sum();
+                connection.commit();
+                return added;
+            }
+        }).subscribeOn(Schedulers.boundedElastic());
+    }
+
     public Mono<Void> deleteHome(UUID uuid, String name)
     {
         return Mono.<Void>fromCallable(() ->

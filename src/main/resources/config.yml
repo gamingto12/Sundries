@@ -26,13 +26,13 @@ teleport:
     - warm_ocean
 
 homes:
-  max_per_player: 3
+  max_per_player: 15
 
 warps:
-  max_per_player: 10
+  max_per_player: 15
 
 kits:
-  max_per_player: 10
+  max_per_player: 15
 
 mail:
   max_length: 256

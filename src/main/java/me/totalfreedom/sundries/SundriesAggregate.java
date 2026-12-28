@@ -13,6 +13,7 @@ import me.totalfreedom.sundries.cmd.CommandLoader;
 import me.totalfreedom.sundries.afk.AfkService;
 import me.totalfreedom.sundries.config.MainConfig;
 import me.totalfreedom.sundries.home.HomeService;
+import me.totalfreedom.sundries.importer.EssentialsImporter;
 import me.totalfreedom.sundries.kit.KitService;
 import me.totalfreedom.sundries.mail.MailService;
 import me.totalfreedom.sundries.message.MessageService;
@@ -54,11 +55,11 @@ public class SundriesAggregate
                 api -> new TeleportService(api, config, database));
         services.register(RandomTeleportService.class, api -> new RandomTeleportService(api, config, teleports));
         services.register(TeleportRequestService.class, api -> new TeleportRequestService(api, config));
-        services.register(HomeService.class, api -> new HomeService(api, config, database));
-        services.register(WarpService.class, api -> new WarpService(api, database));
-        services.register(KitService.class, api -> new KitService(api, database));
+        final HomeService homes = services.register(HomeService.class, api -> new HomeService(api, config, database));
+        final WarpService warps = services.register(WarpService.class, api -> new WarpService(api, database));
+        final KitService kits = services.register(KitService.class, api -> new KitService(api, database));
+        final MailService mail = services.register(MailService.class, api -> new MailService(api, config, database));
         services.register(MessageService.class, api -> new MessageService(api, database));
-        services.register(MailService.class, api -> new MailService(api, config, database));
         final AfkService afk = services.register(AfkService.class, api -> new AfkService(api, config));
         final VanishService vanish = services.register(VanishService.class, api -> new VanishService(api, config, database));
         // PacketEvents is optional; without it vanished admins simply get no nametag tag
@@ -66,6 +67,7 @@ public class SundriesAggregate
             services.register(VanishNametags.class, api -> new VanishNametags(api, vanish));
         services.register(VanishProtections.class, api -> new VanishProtections(api, vanish));
         services.register(VanishCompletions.class, api -> new VanishCompletions(api));
+        services.register(EssentialsImporter.class, api -> new EssentialsImporter(api, config, homes, warps, mail, kits));
         services.register(CommandLoader.class, CommandLoader::new);
 
         services.start();

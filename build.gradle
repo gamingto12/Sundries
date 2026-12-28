@@ -17,11 +17,18 @@ repositories {
     maven {
         url 'https://repo.codemc.io/repository/maven-releases/'
     }
+    maven {
+        url 'https://repo.essentialsx.net/releases/'
+    }
 }
 
 dependencies {
     compileOnly 'io.papermc.paper:paper-api:26.2.build.111-stable'
     compileOnly files(tfmJar)
+    // Only the Essentials importer uses it, to read kits with Essentials' own parser
+    compileOnly('net.essentialsx:EssentialsX:2.21.2') {
+        transitive = false
+    }
     compileOnly 'com.zaxxer:HikariCP:6.3.0'
     compileOnly 'io.projectreactor:reactor-core:3.8.3'
     compileOnly 'com.github.retrooper:packetevents-spigot:2.13.0'

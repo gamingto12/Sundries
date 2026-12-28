@@ -123,6 +123,21 @@ public class MailService extends FreedomService
         return SendResult.SENT;
     }
 
+    /**
+     * Stores {@code mail} as it is, read state and send time included, past the inbox cap and
+     * without notifying anyone, unless a mail with its id is already stored.
+     *
+     * @return Whether it was new.
+     */
+    public boolean importMail(Mail mail)
+    {
+        if (inbox(mail.recipient()).putIfAbsent(mail.id(), mail) != null)
+            return false;
+
+        enqueue(repository.saveMail(mail), String.format("import mail %s", mail.id()));
+        return true;
+    }
+
     public void markAllRead(UUID recipient)
     {
         if (countUnread(recipient) == 0)

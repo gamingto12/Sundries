@@ -98,6 +98,22 @@ public class WarpService extends FreedomService
         enqueue(repository.saveWarp(warp), key);
     }
 
+    /**
+     * Stores {@code warp} unless a warp with its name already exists.
+     *
+     * @return Whether it was new.
+     */
+    public boolean importWarp(Warp warp)
+    {
+        final String key = normalize(warp.name());
+
+        if (warps.putIfAbsent(key, warp) != null)
+            return false;
+
+        enqueue(repository.saveWarp(warp), key);
+        return true;
+    }
+
     public void deleteWarp(String name)
     {
         final String key = normalize(name);

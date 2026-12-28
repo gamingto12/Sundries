@@ -121,6 +121,22 @@ public class KitService extends FreedomService
         enqueue(repository.saveKit(kit), key);
     }
 
+    /**
+     * Stores {@code kit} unless a kit with its name already exists.
+     *
+     * @return Whether it was new.
+     */
+    public boolean importKit(Kit kit)
+    {
+        final String key = normalize(kit.name());
+
+        if (kits.putIfAbsent(key, kit) != null)
+            return false;
+
+        enqueue(repository.saveKit(kit), key);
+        return true;
+    }
+
     public void deleteKit(String name)
     {
         final String key = normalize(name);
