@@ -105,7 +105,8 @@ public abstract class MessageCommand extends SundriesCommand
                 ? server().getConsoleSender()
                 : server().getPlayer(targetUuid.get());
 
-        if (target == null)
+        // Someone the sender can't see reads as gone, like a real quit, so /r can't tell a fake quit apart
+        if (target == null || target instanceof Player player && !plugin().vanish().canSee(sender, player))
         {
             msg(sender, "<red>The player you are trying to reply to is no longer online.");
             return;
