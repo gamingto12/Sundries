@@ -21,7 +21,7 @@ public class Command_loom extends SundriesCommand
 
     @Callback
     @Subcommand("-a")
-    @Permission(permission = "tfm.loom.others")
+    @Permission(permission = "tfm.admin.senior.loom.others")
     public void openLoomAll()
     {
         server().getOnlinePlayers().forEach(player -> MenuType.LOOM.create(player).open());
