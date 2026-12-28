@@ -3,9 +3,11 @@ package me.totalfreedom.sundries.vanish;
 import java.sql.SQLException;
 import java.util.*;
 import java.util.stream.Collectors;
+import java.util.stream.Stream;
 
 import org.bukkit.command.CommandSender;
 import org.bukkit.entity.Player;
+import org.bukkit.entity.Tameable;
 import org.bukkit.event.EventHandler;
 import org.bukkit.event.EventPriority;
 import org.bukkit.event.entity.PlayerDeathEvent;
@@ -17,6 +19,8 @@ import org.bukkit.metadata.FixedMetadataValue;
 import org.bukkit.scheduler.BukkitTask;
 
 import com.destroystokyo.paper.event.server.PaperServerListPingEvent;
+
+import io.papermc.paper.event.entity.TameableDeathMessageEvent;
 
 import net.kyori.adventure.text.Component;
 
@@ -267,16 +271,48 @@ public class VanishService extends FreedomService implements IVanishService
                 });
     }
 
+    /**
+     * A vanished player's own death goes only to admins. A death they caused goes as it is to
+     * whoever can see them and as a plain "died" to everyone else, so the message can't name them.
+     * Either way the event's message is cleared, which keeps it off Discord too.
+     */
     @EventHandler
     public void onPlayerDeath(PlayerDeathEvent event)
     {
-        Optional.ofNullable(event.deathMessage())
-                .filter(message -> isVanished(event.getPlayer()))
-                .ifPresent(message ->
-                {
-                    event.deathMessage(null);
-                    tellAdmins(message);
-                });
+        final Component message = event.deathMessage();
+        if (message == null)
+            return;
+
+        if (isVanished(event.getPlayer()))
+        {
+            event.deathMessage(null);
+            tellAdmins(message);
+            return;
+        }
+
+        vanishedKiller(event).ifPresent(killer ->
+        {
+            final Component tagged = Component.textOfChildren(vanishedTag, message);
+            final Component anonymous = Component.translatable("death.attack.generic", event.getPlayer().displayName());
+
+            event.deathMessage(null);
+            server.getConsoleSender().sendMessage(tagged);
+            server.getOnlinePlayers().forEach(viewer -> viewer.sendMessage(canSee(viewer, killer) ? tagged : anonymous));
+        });
+    }
+
+    /**
+     * Tells a pet's owner it "died" instead of naming a vanished killer they can't see.
+     */
+    @EventHandler
+    public void onTameableDeathMessage(TameableDeathMessageEvent event)
+    {
+        final Tameable pet = event.getEntity();
+
+        Optional.ofNullable(pet.getKiller())
+                .filter(this::isVanished)
+                .filter(killer -> !(pet.getOwner() instanceof Player owner) || !canSee(owner, killer))
+                .ifPresent(killer -> event.deathMessage(Component.translatable("death.attack.generic", pet.name())));
     }
 
     /**
@@ -360,6 +396,19 @@ public class VanishService extends FreedomService implements IVanishService
         final Component tagged = Component.textOfChildren(vanishedTag, message);
         server.getConsoleSender().sendMessage(tagged);
         onlineByAdmin().get(true).forEach(admin -> admin.sendMessage(tagged));
+    }
+
+    /**
+     * The vanished player a death message would name, either as what dealt the killing blow (an
+     * arrow's shooter, say) or as the last player to hit the victim, as in "doommed to fall by".
+     */
+    private Optional<Player> vanishedKiller(PlayerDeathEvent event)
+    {
+        return Stream.of(event.getDamageSource().getCausingEntity(), event.getPlayer().getKiller())
+                     .filter(Player.class::isInstance)
+                     .map(Player.class::cast)
+                     .filter(this::isVanished)
+                     .findFirst();
     }
 
     /**
