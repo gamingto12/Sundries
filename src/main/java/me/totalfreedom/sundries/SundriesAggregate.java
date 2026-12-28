@@ -18,6 +18,8 @@ import me.totalfreedom.sundries.kit.KitService;
 import me.totalfreedom.sundries.mail.MailService;
 import me.totalfreedom.sundries.message.MessageService;
 import me.totalfreedom.sundries.teleport.RandomTeleportService;
+import me.totalfreedom.sundries.sign.KitSign;
+import me.totalfreedom.sundries.sign.RandomTeleportSign;
 import me.totalfreedom.sundries.sign.SignService;
 import me.totalfreedom.sundries.sign.WarpSign;
 import me.totalfreedom.sundries.sql.SundriesDatabase;
@@ -53,13 +55,13 @@ public class SundriesAggregate
 
         final SundriesDatabase database = services.register(SundriesDatabase.class,
                 api -> new SundriesDatabase(api, plugin.getDataFolder()));
-        final TeleportService teleports = services.register(TeleportService.class, 
+        final TeleportService teleports = services.register(TeleportService.class,
                 api -> new TeleportService(api, config, database));
-        services.register(RandomTeleportService.class, api -> new RandomTeleportService(api, config, teleports));
+        final RandomTeleportService randomTeleports = services.register(RandomTeleportService.class, api -> new RandomTeleportService(api, config, teleports));
         services.register(TeleportRequestService.class, api -> new TeleportRequestService(api, config));
         final HomeService homes = services.register(HomeService.class, api -> new HomeService(api, config, database));
         final WarpService warps = services.register(WarpService.class, api -> new WarpService(api, config, database, teleports));
-        final KitService kits = services.register(KitService.class, api -> new KitService(api, database));
+        final KitService kits = services.register(KitService.class, api -> new KitService(api, config, database));
         final MailService mail = services.register(MailService.class, api -> new MailService(api, config, database));
         services.register(MessageService.class, api -> new MessageService(api, database));
         final AfkService afk = services.register(AfkService.class, api -> new AfkService(api, config));
@@ -72,6 +74,8 @@ public class SundriesAggregate
         services.register(EssentialsImporter.class, api -> new EssentialsImporter(api, config, homes, warps, mail, kits));
         final SignService signs = services.register(SignService.class, api -> new SignService(api, config));
         signs.register(new WarpSign(warps));
+        signs.register(new RandomTeleportSign(randomTeleports));
+        signs.register(new KitSign(kits));
         services.register(CommandLoader.class, CommandLoader::new);
 
         services.start();

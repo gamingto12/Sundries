@@ -41,13 +41,7 @@ public class Command_kit extends KitCommand
     @Callback
     public void giveSelf(Player sender, String name)
     {
-        findKit(sender, name).ifPresent(kit ->
-        {
-            final int skipped = kits().giveKit(sender, kit);
-            success(sender, "<success>Received kit <highlight><kit></highlight>.",
-                    Placeholder.unparsed("kit", kit.name()));
-            warnSkipped(sender, skipped);
-        });
+        findKit(sender, name).ifPresent(kit -> kits().receiveKit(sender, kit));
     }
 
     @Callback
@@ -65,7 +59,7 @@ public class Command_kit extends KitCommand
                     : "<success>An admin gave you kit <highlight><kit></highlight>.",
                     playerName("giver", sender),
                     Placeholder.unparsed("kit", kit.name()));
-            warnSkipped(sender, skipped);
+            kits().warnSkipped(sender, skipped);
         });
     }
 
@@ -77,12 +71,5 @@ public class Command_kit extends KitCommand
             msg(sender, "<red>No kit found with that name.");
 
         return found;
-    }
-
-    private void warnSkipped(Player sender, int skipped)
-    {
-        if (skipped > 0)
-            msg(sender, "<red><count> item(s) in that kit failed the item scan and were left out.",
-                    Placeholder.unparsed("count", String.valueOf(skipped)));
     }
 }

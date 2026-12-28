@@ -9,7 +9,12 @@ import org.bukkit.event.inventory.InventoryClickEvent;
 import org.bukkit.event.inventory.InventoryDragEvent;
 import org.bukkit.inventory.ItemStack;
 
+import net.kyori.adventure.text.minimessage.MiniMessage;
+import net.kyori.adventure.text.minimessage.tag.resolver.Placeholder;
+import net.kyori.adventure.text.minimessage.tag.resolver.TagResolver;
+
 import me.totalfreedom.totalfreedommod.FreedomPlugin;
+import me.totalfreedom.sundries.config.MainConfig;
 import me.totalfreedom.sundries.sql.SundriesDatabase;
 import me.totalfreedom.sundries.util.FLog;
 import me.totalfreedom.totalfreedommod.FreedomService;
@@ -21,13 +26,15 @@ public class KitService extends FreedomService
 {
     private static final long SAVE_TIMEOUT_MILLIS = 5000L;
 
+    private final MainConfig config;
     private final KitRepository repository;
     private final PersistenceQueue writes = new PersistenceQueue("kit");
     private final Map<String, Kit> kits = new HashMap<>();
 
-    public KitService(FreedomPlugin plugin, SundriesDatabase database)
+    public KitService(FreedomPlugin plugin, MainConfig config, SundriesDatabase database)
     {
         super(plugin);
+        this.config = config;
         this.repository = new KitRepository(database);
     }
 
@@ -176,6 +183,26 @@ public class KitService extends FreedomService
     }
 
     /**
+     * Gives {@code player} {@code kit} and tells them, warning about any items the scan left out.
+     * {@code /kit <name>} and {@code [Kit]} signs both go through here.
+     */
+    public void receiveKit(Player player, Kit kit)
+    {
+        final int skipped = giveKit(player, kit);
+
+        tell(player, "<success>Received kit <highlight><kit></highlight>.",
+                Placeholder.unparsed("kit", kit.name()));
+        warnSkipped(player, skipped);
+    }
+
+    public void warnSkipped(Player player, int skipped)
+    {
+        if (skipped > 0)
+            tell(player, "<red><count> item(s) in that kit failed the item scan and were left out.",
+                    Placeholder.unparsed("count", String.valueOf(skipped)));
+    }
+
+    /**
      * getHolder(false), because a plain getHolder() snapshots a chest or barrel on every click.
      */
     @EventHandler(ignoreCancelled = true)
@@ -204,5 +231,10 @@ public class KitService extends FreedomService
     private static String normalize(String name)
     {
         return name.toLowerCase(Locale.ROOT);
+    }
+
+    private void tell(Player player, String message, TagResolver... resolvers)
+    {
+        player.sendMessage(MiniMessage.miniMessage().deserialize(message, config.getMessageColors(), TagResolver.resolver(resolvers)));
     }
 }
