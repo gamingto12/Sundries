@@ -24,6 +24,7 @@ import me.totalfreedom.sundries.util.FLog;
 import me.totalfreedom.sundries.vanish.VanishService;
 import me.totalfreedom.sundries.vanish.VanishProtections;
 import me.totalfreedom.sundries.vanish.VanishCompletions;
+import me.totalfreedom.sundries.vanish.VanishNametags;
 import me.totalfreedom.sundries.warp.WarpService;
 import me.totalfreedom.totalfreedommod.framework.ServiceManager;
 
@@ -60,6 +61,9 @@ public class SundriesAggregate
         services.register(MailService.class, api -> new MailService(api, config, database));
         final AfkService afk = services.register(AfkService.class, api -> new AfkService(api, config));
         final VanishService vanish = services.register(VanishService.class, api -> new VanishService(api, config, database));
+        // PacketEvents is optional; without it vanished admins simply get no nametag tag
+        if (plugin.getServer().getPluginManager().getPlugin("packetevents") != null)
+            services.register(VanishNametags.class, api -> new VanishNametags(api, vanish));
         services.register(VanishProtections.class, api -> new VanishProtections(api, vanish));
         services.register(VanishCompletions.class, api -> new VanishCompletions(api));
         services.register(CommandLoader.class, CommandLoader::new);

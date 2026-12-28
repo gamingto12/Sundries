@@ -14,6 +14,9 @@ repositories {
     maven {
         url 'https://repo.papermc.io/repository/maven-public/'
     }
+    maven {
+        url 'https://repo.codemc.io/repository/maven-releases/'
+    }
 }
 
 dependencies {
@@ -21,6 +24,7 @@ dependencies {
     compileOnly files(tfmJar)
     compileOnly 'com.zaxxer:HikariCP:6.3.0'
     compileOnly 'io.projectreactor:reactor-core:3.8.3'
+    compileOnly 'com.github.retrooper:packetevents-spigot:2.13.0'
 }
 
 tasks.withType(JavaCompile) {
