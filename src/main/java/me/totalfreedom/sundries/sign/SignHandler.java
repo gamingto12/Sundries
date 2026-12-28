@@ -30,7 +30,7 @@ public interface SignHandler
 
     /**
      * @param lines The plain text of the three lines under the name.
-     * @return Why the sign couldn't be used, as MiniMessage, or empty if it was.
+     * @return What to tell the player, as MiniMessage, or empty if the sign already told them.
      */
     Optional<String> use(Player player, List<String> lines);
 }
