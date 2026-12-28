@@ -25,6 +25,7 @@ import me.totalfreedom.sundries.sign.HealSign;
 import me.totalfreedom.sundries.sign.KitSign;
 import me.totalfreedom.sundries.sign.MailSign;
 import me.totalfreedom.sundries.sign.RandomTeleportSign;
+import me.totalfreedom.sundries.sign.RepairSign;
 import me.totalfreedom.sundries.sign.SignService;
 import me.totalfreedom.sundries.sign.StationSign;
 import me.totalfreedom.sundries.sign.TimeSign;
@@ -95,6 +96,7 @@ public class SundriesAggregate
         signs.register(new StationSign("Smithing", "tfm.player.smithing", player -> MenuType.SMITHING.create(player).open()));
         signs.register(new StationSign("Cartography", "tfm.player.cartography", player -> MenuType.CARTOGRAPHY_TABLE.create(player).open()));
         signs.register(new StationSign("Disposal", "tfm.player.disposal", Disposal::open));
+        signs.register(new RepairSign());
         signs.register(new TimeSign());
         signs.register(new WeatherSign());
         signs.register(new EnchantSign());
