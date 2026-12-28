@@ -13,7 +13,7 @@ import me.totalfreedom.api.cmd.annotation.*;
 import me.totalfreedom.sundries.teleport.TeleportService;
 import me.totalfreedom.sundries.warp.Warp;
 
-@Command(name = "warp", description = "Teleport to a warp.", usage = "/warp [name]", aliases = {"warps"})
+@Command(name = "warp", description = "Teleport to a warp.", usage = "/warp [name]")
 @Permission(permission = "tfm.player.warp", source = SourceType.ONLY_IN_GAME)
 public class Command_warp extends WarpCommand
 {
@@ -26,7 +26,7 @@ public class Command_warp extends WarpCommand
     @Callback
     public void list(Player sender)
     {
-        listWarps(sender);
+        listWarps(sender, 1);
     }
 
     @Callback
