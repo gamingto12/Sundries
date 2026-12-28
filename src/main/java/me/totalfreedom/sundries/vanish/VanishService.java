@@ -175,8 +175,8 @@ public class VanishService extends FreedomService implements IVanishService
     public void announceFakeQuit(Player player)
     {
         final Map<Boolean, List<Player>> byAdmin = onlineByAdmin();
-        plugin.joinLeaveMessages().announceQuit(player, byAdmin.get(false), Component.empty());
-        plugin.joinLeaveMessages().announceQuit(player, byAdmin.get(true), fakeTag);
+        plugin.joinLeaveMessages().announceQuit(player, byAdmin.get(false), Component.empty(), false);
+        plugin.joinLeaveMessages().announceQuit(player, byAdmin.get(true), fakeTag, true);
         plugin.joinLeaveMessages().relayQuitToDiscord(player);
     }
 
@@ -186,8 +186,8 @@ public class VanishService extends FreedomService implements IVanishService
     public void announceFakeJoin(Player player)
     {
         final Map<Boolean, List<Player>> byAdmin = onlineByAdmin();
-        plugin.joinLeaveMessages().announceJoin(player, byAdmin.get(false), Component.empty());
-        plugin.joinLeaveMessages().announceJoin(player, byAdmin.get(true), fakeTag);
+        plugin.joinLeaveMessages().announceJoin(player, byAdmin.get(false), Component.empty(), false);
+        plugin.joinLeaveMessages().announceJoin(player, byAdmin.get(true), fakeTag, true);
         plugin.joinLeaveMessages().relayJoinToDiscord(player);
     }
 
@@ -235,7 +235,7 @@ public class VanishService extends FreedomService implements IVanishService
     public void onPlayerJoinAnnounce(PlayerJoinEvent event)
     {
         if (isVanished(event.getPlayer()))
-            plugin.joinLeaveMessages().announceJoin(event.getPlayer(), onlineByAdmin().get(true), vanishedTag);
+            plugin.joinLeaveMessages().announceJoin(event.getPlayer(), onlineByAdmin().get(true), vanishedTag, true);
     }
 
     /**
@@ -248,7 +248,7 @@ public class VanishService extends FreedomService implements IVanishService
         final Player player = event.getPlayer();
 
         if (isVanished(player))
-            plugin.joinLeaveMessages().announceQuit(player, onlineByAdmin().get(true), vanishedTag);
+            plugin.joinLeaveMessages().announceQuit(player, onlineByAdmin().get(true), vanishedTag, true);
 
         vanishedOnline.remove(player.getUniqueId());
 
@@ -323,7 +323,9 @@ public class VanishService extends FreedomService implements IVanishService
      */
     private void restore(Player player)
     {
-        if (!silentByName.containsKey(nameKey(player)) || !plugin.ranks().isAdmin(player))
+        // The metadata survives a reload, so it still marks who was vanished if loading them failed
+        final boolean wasVanished = silentByName.containsKey(nameKey(player)) || player.hasMetadata(VANISHED_METADATA);
+        if (!wasVanished || !plugin.ranks().isAdmin(player))
         {
             player.removeMetadata(VANISHED_METADATA, plugin);
             updateViewers(player);
