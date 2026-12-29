@@ -14,6 +14,7 @@ import me.totalfreedom.sundries.cmd.CommandLoader;
 import me.totalfreedom.sundries.afk.AfkService;
 import me.totalfreedom.sundries.config.MainConfig;
 import me.totalfreedom.sundries.home.HomeService;
+import me.totalfreedom.sundries.info.InfoService;
 import me.totalfreedom.sundries.importer.EssentialsImporter;
 import me.totalfreedom.sundries.kit.KitService;
 import me.totalfreedom.sundries.mail.MailService;
@@ -76,6 +77,7 @@ public class SundriesAggregate
         final MailService mail = services.register(MailService.class, api -> new MailService(api, config, database));
         services.register(MessageService.class, api -> new MessageService(api, database));
         services.register(PowertoolService.class, api -> new PowertoolService(api, config, database));
+        services.register(InfoService.class, api -> new InfoService(api, plugin, config));
         final AfkService afk = services.register(AfkService.class, api -> new AfkService(api, config));
         final VanishService vanish = services.register(VanishService.class, api -> new VanishService(api, config, database));
         // PacketEvents is optional; without it vanished admins simply get no nametag tag

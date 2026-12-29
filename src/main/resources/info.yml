@@ -1,0 +1,37 @@
+# Pages of text for /info <page>. /rules, /discord, /vote, and /forum show the page of the same name.
+# Add a page by adding a name, a |, and its text indented underneath.
+#
+# MiniMessage. <success> and <highlight> are the message colors from config.yml.
+# A clickable link: <click:open_url:'https://example.com'>text</click>
+# /sundries reload reads this file again.
+
+rules: |
+  <success>Server rules
+  <red>Permanent ban:
+  <gray>- Harming or crashing the server
+  - DDoSing, doxing, or swatting
+  - Crimes, or serious threats of them
+  - Links to porn, gore, malware, or illegal content
+  - Repeat offenses, or getting around a punishment
+  <gold>Temporary ban, up to 24 hours:
+  <gray>- Griefing, or tricking others into breaking rules
+  - Spamming, or evading the spam filter
+  - Threatening to harm yourself or others
+  - Dating, sexual harassment, or grooming
+  - Impersonating players or admins
+  <yellow>Warning, smite, or mute (a ban if repeated):
+  <gray>- Trolling, slurs, or excessive advertising
+  - Getting in an admin's way, or posing as staff
+  - Overly explicit chat, roleplay, or builds
+  - Posting private information, even your own
+  - Any of the above by a bot you made
+  <success>Full rules: <highlight><click:open_url:'https://forum.tfreedom.org/t/21'>forum.tfreedom.org/t/21</click></highlight>
+
+discord: |
+  <success>Join our Discord: <highlight><click:open_url:'https://discord.com/invite/NXmyJwpwXr'>discord.com/invite/NXmyJwpwXr</click></highlight>
+
+vote: |
+  <success>Vote for us on <highlight><click:open_url:'https://www.planetminecraft.com/server/totalfreedom-the-original-freedom-server/'>Planet Minecraft</click></highlight><success>! <gray>(click the name)
+
+forum: |
+  <success>Visit our forum: <highlight><click:open_url:'https://forum.tfreedom.org'>forum.tfreedom.org</click></highlight>
