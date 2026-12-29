@@ -30,6 +30,7 @@ public class Command_skull extends SundriesCommand
         skull(sender, sender.getName());
     }
 
+    @Cooldown(3)
     @Callback
     public void skull(Player sender, String name)
     {
@@ -48,7 +49,7 @@ public class Command_skull extends SundriesCommand
 
             if (throwable != null)
             {
-                FLog.error("Could not fetch the skin of {}", name, throwable);
+                FLog.error("Could not fetch the skin of %s: %s", name, throwable);
                 msg(sender, "<red>There was an error querying Minecraft Services.");
                 return;
             }

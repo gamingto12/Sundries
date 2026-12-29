@@ -83,16 +83,6 @@ public class SkullService extends FreedomService
     }
 
     /**
-     * @return The cached skin for {@code name}, if available and still valid
-     */
-    public synchronized Optional<Skin> getCachedSkin(String name)
-    {
-        final CachedSkin cached = getCached(normalize(name));
-
-        return cached == null ? Optional.empty() : cached.skin();
-    }
-
-    /**
      * Fetches the skin belonging to {@code name}, using the cached result when available
      * Simultaneous requests for the same account share a single lookup
      *
