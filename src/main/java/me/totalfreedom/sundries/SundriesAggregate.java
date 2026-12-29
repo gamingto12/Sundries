@@ -18,6 +18,7 @@ import me.totalfreedom.sundries.importer.EssentialsImporter;
 import me.totalfreedom.sundries.kit.KitService;
 import me.totalfreedom.sundries.mail.MailService;
 import me.totalfreedom.sundries.message.MessageService;
+import me.totalfreedom.sundries.powertool.PowertoolService;
 import me.totalfreedom.sundries.teleport.RandomTeleportService;
 import me.totalfreedom.sundries.sign.EnchantSign;
 import me.totalfreedom.sundries.sign.GameModeSign;
@@ -74,6 +75,7 @@ public class SundriesAggregate
         final KitService kits = services.register(KitService.class, api -> new KitService(api, config, database));
         final MailService mail = services.register(MailService.class, api -> new MailService(api, config, database));
         services.register(MessageService.class, api -> new MessageService(api, database));
+        services.register(PowertoolService.class, api -> new PowertoolService(api, config, database));
         final AfkService afk = services.register(AfkService.class, api -> new AfkService(api, config));
         final VanishService vanish = services.register(VanishService.class, api -> new VanishService(api, config, database));
         // PacketEvents is optional; without it vanished admins simply get no nametag tag

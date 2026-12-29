@@ -47,6 +47,15 @@ mail:
   # /mail sendall only reaches players who joined within this many days.
   sendall_days: 30
 
+powertools:
+  # How long ops wait between powertool uses. Admins don't wait.
+  op_cooldown_millis: 500
+  # /cmdspy shows an op's first use of a powertool, then one in every this many. Admins' uses are
+  # never shown. The console logs every use either way.
+  op_spy_interval: 5
+  # MiniMessage. Put in front of powertool commands in /cmdspy.
+  spy_tag: '<highlight>[PT] '
+
 afk:
   # Seconds without moving, interacting, chatting, fishing, or running a command before a player
   # goes AFK. 0 turns it off.
