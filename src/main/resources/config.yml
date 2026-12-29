@@ -3,6 +3,14 @@ messages:
   success_color: '#24d169'
   highlight_color: '#2a92c9'
 
+welcome:
+  # MiniMessage, sent to each player when they join. <player> is their name, and <online> is how many
+  # players they can see online. '' turns it off.
+  message: |-
+    <success>Welcome, <highlight><player></highlight>!
+    Please read the <highlight>/rules</highlight>. See <highlight>/info</highlight> for our Discord and forum.
+    Players online: <highlight><online></highlight>
+
 teleport:
   invulnerability_seconds: 4
   request_timeout_seconds: 120
