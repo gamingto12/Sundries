@@ -88,12 +88,15 @@ public class MessageService extends FreedomService
     }
 
     /**
-     * Remembers a private message so both sides can {@code /r}.
+     * Remembers a private message so both sides can {@code /r}, or only the sender if the
+     * recipient never saw it.
      */
-    public void recordMessage(UUID from, UUID to)
+    public void recordMessage(UUID from, UUID to, boolean seen)
     {
         lastSentTo.put(from, to);
-        lastReceivedFrom.put(to, from);
+
+        if (seen)
+            lastReceivedFrom.put(to, from);
     }
 
     /**

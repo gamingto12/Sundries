@@ -25,6 +25,7 @@ import reactor.core.publisher.Mono;
 import me.totalfreedom.api.player.IPlayerData;
 import me.totalfreedom.sundries.config.ConfigEntry;
 import me.totalfreedom.sundries.config.MainConfig;
+import me.totalfreedom.sundries.ignore.IgnoreService;
 import me.totalfreedom.sundries.sql.SundriesDatabase;
 import me.totalfreedom.sundries.util.ChatFormatting;
 import me.totalfreedom.sundries.util.FLog;
@@ -44,17 +45,19 @@ public class MailService extends FreedomService
 
     private final MainConfig config;
     private final MailRepository repository;
+    private final IgnoreService ignores;
     private final PersistenceQueue writes = new PersistenceQueue("mail");
     // Recipient, then mail id, so a row loaded at startup can't duplicate a mail sent meanwhile
     private final Map<UUID, Map<UUID, Mail>> inboxes = new HashMap<>();
     // Not cleared on quit, so relogging doesn't reset the per-minute limit
     private final Map<UUID, Deque<Instant>> recentSends = new HashMap<>();
 
-    public MailService(FreedomPlugin plugin, MainConfig config, SundriesDatabase database)
+    public MailService(FreedomPlugin plugin, MainConfig config, SundriesDatabase database, IgnoreService ignores)
     {
         super(plugin);
         this.config = config;
         this.repository = new MailRepository(database);
+        this.ignores = ignores;
     }
 
     @Override
@@ -119,7 +122,10 @@ public class MailService extends FreedomService
         if (!bypassRateLimit && !consumeSend(sender))
             return SendResult.RATE_LIMITED;
 
-        deliver(sender, recipient, message);
+        // Reads as sent, so an ignored player can't tell
+        if (!isIgnored(sender, recipient))
+            deliver(sender, recipient, message);
+
         return SendResult.SENT;
     }
 
@@ -288,6 +294,13 @@ public class MailService extends FreedomService
                 .ifPresent(player -> tell(player, "<success>New mail from <highlight><sender></highlight>. <highlight><read></highlight>",
                         Placeholder.unparsed("sender", senderName(sender)),
                         Placeholder.component("read", readButton(player, "[Read]", 1))));
+    }
+
+    private boolean isIgnored(UUID sender, UUID recipient)
+    {
+        return Optional.ofNullable(server.getPlayer(sender))
+                       .filter(player -> ignores.isHiddenFrom(recipient, player))
+                       .isPresent();
     }
 
     private boolean isInboxFull(UUID recipient)

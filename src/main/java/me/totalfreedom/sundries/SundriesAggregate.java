@@ -14,6 +14,7 @@ import me.totalfreedom.sundries.cmd.CommandLoader;
 import me.totalfreedom.sundries.afk.AfkService;
 import me.totalfreedom.sundries.config.MainConfig;
 import me.totalfreedom.sundries.home.HomeService;
+import me.totalfreedom.sundries.ignore.IgnoreService;
 import me.totalfreedom.sundries.info.InfoService;
 import me.totalfreedom.sundries.importer.EssentialsImporter;
 import me.totalfreedom.sundries.kit.KitService;
@@ -74,7 +75,8 @@ public class SundriesAggregate
         final HomeService homes = services.register(HomeService.class, api -> new HomeService(api, config, database));
         final WarpService warps = services.register(WarpService.class, api -> new WarpService(api, config, database, teleports));
         final KitService kits = services.register(KitService.class, api -> new KitService(api, config, database));
-        final MailService mail = services.register(MailService.class, api -> new MailService(api, config, database));
+        final IgnoreService ignores = services.register(IgnoreService.class, api -> new IgnoreService(api, database));
+        final MailService mail = services.register(MailService.class, api -> new MailService(api, config, database, ignores));
         services.register(MessageService.class, api -> new MessageService(api, database));
         services.register(PowertoolService.class, api -> new PowertoolService(api, config, database));
         services.register(InfoService.class, api -> new InfoService(api, plugin, config));
