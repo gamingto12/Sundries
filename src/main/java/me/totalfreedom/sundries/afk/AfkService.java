@@ -33,7 +33,8 @@ public class AfkService extends FreedomService implements IAfkService
     private static final long CHECK_INTERVAL_TICKS = 20L;
 
     private final MainConfig config;
-    private final Set<UUID> afkPlayers = new HashSet<>();
+    // Who is AFK, and since when
+    private final Map<UUID, Instant> afkPlayers = new HashMap<>();
     private final Map<UUID, Instant> lastActive = new HashMap<>();
     private Optional<BukkitTask> idleCheck = Optional.empty();
 
@@ -61,7 +62,8 @@ public class AfkService extends FreedomService implements IAfkService
         idleCheck = Optional.empty();
 
         // Cleared quietly, so a reload doesn't announce everyone coming back
-        final List<Player> wereAfk = afkPlayers.stream()
+        final List<Player> wereAfk = afkPlayers.keySet()
+                                               .stream()
                                                .map(server::getPlayer)
                                                .filter(Objects::nonNull)
                                                .toList();
@@ -73,7 +75,15 @@ public class AfkService extends FreedomService implements IAfkService
     @Override
     public boolean isAfk(Player player)
     {
-        return afkPlayers.contains(player.getUniqueId());
+        return afkPlayers.containsKey(player.getUniqueId());
+    }
+
+    /**
+     * @return When {@code player} went AFK, or empty if they aren't.
+     */
+    public Optional<Instant> getAfkSince(Player player)
+    {
+        return Optional.ofNullable(afkPlayers.get(player.getUniqueId()));
     }
 
     /**
@@ -86,7 +96,7 @@ public class AfkService extends FreedomService implements IAfkService
             return;
 
         if (afk)
-            afkPlayers.add(player.getUniqueId());
+            afkPlayers.put(player.getUniqueId(), Instant.now());
         else
         {
             afkPlayers.remove(player.getUniqueId());

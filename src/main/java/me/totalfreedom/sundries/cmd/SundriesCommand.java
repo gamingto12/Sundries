@@ -41,6 +41,16 @@ public abstract class SundriesCommand extends FCommand
         msg(sender, message, sundries().config().getMessageColors(), TagResolver.resolver(refs));
     }
 
+    /**
+     * One {@code - Label: value} line of a list about a player.
+     */
+    protected void line(CommandSender sender, String label, String value)
+    {
+        success(sender, "<gray> - <label>: <highlight><value></highlight>",
+                Placeholder.unparsed("label", label),
+                Placeholder.unparsed("value", value));
+    }
+
     protected List<String> visibleNames(CommandSender sender, String partial)
     {
         return FuzzyMatch.filter(
