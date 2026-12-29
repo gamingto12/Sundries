@@ -20,6 +20,6 @@ public class Command_broadcast extends SundriesCommand
         FUtil.bcastMsg(MessageUtils.parse(
                 "<success>[<highlight>Broadcast</highlight>] <message></success>",
                 sundries().config().getMessageColors(),
-                Placeholder.component("message", MessageUtils.formatChat(message, true, false))));
+                Placeholder.component("message", MessageUtils.formatChat(message, true, true))));
     }
 }
