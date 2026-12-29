@@ -6,6 +6,7 @@ import org.bukkit.command.CommandSender;
 import org.bukkit.entity.Player;
 
 import net.kyori.adventure.text.minimessage.tag.resolver.Placeholder;
+import net.kyori.adventure.text.minimessage.tag.resolver.Formatter;
 
 import me.totalfreedom.api.cmd.SourceType;
 import me.totalfreedom.api.cmd.annotation.*;
@@ -49,9 +50,11 @@ public class Command_tptoggle extends SundriesCommand
                 playerName("target", target));
 
         if (!target.equals(sender))
-            success(target, enabled
-                    ? "<success>An admin changed your <highlight>/tptoggle</highlight>: players can now teleport to you."
-                    : "<success>An admin changed your <highlight>/tptoggle</highlight>: players can no longer teleport to you.");
+            success(target, plugin().vanish().canSee(target, sender)
+                            ? "<success><highlight><sender></highlight> changed your <highlight>/tptoggle</highlight>: players can <state:now:'no longer'> teleport to you."
+                            : "<success>An admin changed your <highlight>/tptoggle</highlight>: players can <state:now:'no longer'> teleport to you.",
+                    playerName("sender", sender),
+                    Formatter.booleanChoice("state", enabled));
 
         if (!enabled && teleports.isAutoAccept(target.getUniqueId()))
             success(target, "<success>Auto-accept is paused until players can teleport to you again.");

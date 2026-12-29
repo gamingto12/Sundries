@@ -9,6 +9,7 @@ import net.kyori.adventure.text.minimessage.tag.resolver.TagResolver;
 import org.bukkit.command.CommandSender;
 import org.bukkit.entity.Player;
 
+import me.totalfreedom.sundries.ignore.IgnoreService;
 import me.totalfreedom.sundries.message.MessageService;
 import me.totalfreedom.sundries.util.ChatFormatting;
 
@@ -63,17 +64,21 @@ public abstract class MessageCommand extends SundriesCommand
             return;
         }
 
-        final Component formatted = ChatFormatting.format(message);
+        final Component formatted = ChatFormatting.format(message, !(sender instanceof Player));
 
         success(sender, "<success>[you -> <highlight><target></highlight>] <white><message>",
                 senderName("target", target),
                 Placeholder.component("message", formatted));
 
-        success(target, "<success>[<highlight><sender></highlight> -> you] <white><message>",
-                senderName("sender", sender),
-                Placeholder.component("message", formatted));
+        // The sender sees their message as usual, so an ignored player can't tell
+        final boolean hidden = services().require(IgnoreService.class).isHiddenFrom(messageId(target), sender);
 
-        messages().recordMessage(messageId(sender), messageId(target));
+        if (!hidden)
+            success(target, "<success>[<highlight><sender></highlight> -> you] <white><message>",
+                    senderName("sender", sender),
+                    Placeholder.component("message", formatted));
+
+        messages().recordMessage(messageId(sender), messageId(target), !hidden);
 
         if (target instanceof Player recipient && plugin().afk().isAfk(recipient))
             msg(sender, "<gray><target> is AFK and may not reply.",
@@ -105,7 +110,8 @@ public abstract class MessageCommand extends SundriesCommand
                 ? server().getConsoleSender()
                 : server().getPlayer(targetUuid.get());
 
-        if (target == null)
+        // Someone the sender can't see reads as gone, like a real quit, so /r can't tell a fake quit apart
+        if (target == null || target instanceof Player player && !plugin().vanish().canSee(sender, player))
         {
             msg(sender, "<red>The player you are trying to reply to is no longer online.");
             return;

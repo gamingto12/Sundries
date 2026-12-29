@@ -100,7 +100,23 @@ public class TeleportRequestService extends FreedomService
     private Map<UUID, TeleportRequest> activeRequests(UUID receiver)
     {
         final Map<UUID, TeleportRequest> received = pendingByReceiver.computeIfAbsent(receiver, ignored -> new LinkedHashMap<>());
-        received.values().removeIf(request -> request.expiresAt() <= System.currentTimeMillis());
+        received.values().removeIf(request -> request.expiresAt() <= System.currentTimeMillis() || hiddenBetween(request));
         return received;
+    }
+
+    /**
+     * Whether either side of {@code request} can't see the other, as after one of them vanished.
+     * Such a request is dropped as if they'd really left, so accepting it can't reveal a
+     * vanished admin.
+     */
+    private boolean hiddenBetween(TeleportRequest request)
+    {
+        final Optional<Player> requester = Optional.ofNullable(server.getPlayer(request.requester()));
+        final Optional<Player> receiver = Optional.ofNullable(server.getPlayer(request.receiver()));
+
+        return requester.isEmpty()
+            || receiver.isEmpty()
+            || !plugin.vanish().canSee(requester.get(), receiver.get())
+            || !plugin.vanish().canSee(receiver.get(), requester.get());
     }
 }

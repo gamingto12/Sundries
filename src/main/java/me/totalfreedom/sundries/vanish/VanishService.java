@@ -1,11 +1,14 @@
 package me.totalfreedom.sundries.vanish;
 
 import java.sql.SQLException;
+import java.time.Instant;
 import java.util.*;
 import java.util.stream.Collectors;
+import java.util.stream.Stream;
 
 import org.bukkit.command.CommandSender;
 import org.bukkit.entity.Player;
+import org.bukkit.entity.Tameable;
 import org.bukkit.event.EventHandler;
 import org.bukkit.event.EventPriority;
 import org.bukkit.event.entity.PlayerDeathEvent;
@@ -17,6 +20,8 @@ import org.bukkit.metadata.FixedMetadataValue;
 import org.bukkit.scheduler.BukkitTask;
 
 import com.destroystokyo.paper.event.server.PaperServerListPingEvent;
+
+import io.papermc.paper.event.entity.TameableDeathMessageEvent;
 
 import net.kyori.adventure.text.Component;
 
@@ -49,17 +54,20 @@ public class VanishService extends FreedomService implements IVanishService
     private final MainConfig config;
     private final VanishRepository repository;
     private final PersistenceQueue writes = new PersistenceQueue("vanish");
-    // Everyone vanished, online or not, by lowercased name, to whether they vanished silently
-    private final Map<String, Boolean> silentByName = new HashMap<>();
+    // Everyone vanished, online or not, by lowercased name, to how and when they vanished
+    private final Map<String, VanishState> stateByName = new HashMap<>();
     // The online players vanish currently applies to
     private final Set<UUID> vanishedOnline = new HashSet<>();
+    // When each online player who has unvanished since joining did so
+    private final Map<UUID, Instant> unvanishedAt = new HashMap<>();
 
     private Component fakeTag = Component.empty();
     private Component vanishedTag = Component.empty();
     private Component tabTag = Component.empty();
     private Component actionBar = Component.empty();
     private Component silentActionBar = Component.empty();
-    private BukkitTask actionBarTask;
+    private Component lostAdminMessage = Component.empty();
+    private BukkitTask tickTask;
 
     public VanishService(FreedomPlugin plugin, MainConfig config, SundriesDatabase database)
     {
@@ -76,11 +84,12 @@ public class VanishService extends FreedomService implements IVanishService
         tabTag = config.getComponent(ConfigEntry.VANISH_TAB_TAG);
         actionBar = config.getComponent(ConfigEntry.VANISH_ACTION_BAR);
         silentActionBar = config.getComponent(ConfigEntry.VANISH_SILENT_ACTION_BAR);
+        lostAdminMessage = config.getComponent(ConfigEntry.VANISH_LOST_ADMIN);
 
         try
         {
             repository.createTable();
-            silentByName.putAll(repository.loadAll());
+            stateByName.putAll(repository.loadAll());
         }
         catch (SQLException ex)
         {
@@ -91,7 +100,7 @@ public class VanishService extends FreedomService implements IVanishService
         server.getOnlinePlayers().forEach(this::restore);
 
         final long interval = Math.max(1, config.getInteger(ConfigEntry.VANISH_ACTION_BAR_INTERVAL_TICKS));
-        actionBarTask = server.getScheduler().runTaskTimer(plugin, this::sendActionBars, interval, interval);
+        tickTask = server.getScheduler().runTaskTimer(plugin, this::tick, interval, interval);
     }
 
     /**
@@ -102,10 +111,11 @@ public class VanishService extends FreedomService implements IVanishService
     public void onStop()
     {
         writes.await(SAVE_TIMEOUT_MILLIS);
-        if (actionBarTask != null)
-            actionBarTask.cancel();
-        silentByName.clear();
+        if (tickTask != null)
+            tickTask.cancel();
+        stateByName.clear();
         vanishedOnline.clear();
+        unvanishedAt.clear();
     }
 
     @Override
@@ -116,7 +126,26 @@ public class VanishService extends FreedomService implements IVanishService
 
     public boolean isSilent(Player player)
     {
-        return isVanished(player) && silentByName.getOrDefault(nameKey(player), false);
+        return isVanished(player) && Optional.ofNullable(stateByName.get(nameKey(player)))
+                                             .filter(VanishState::silent)
+                                             .isPresent();
+    }
+
+    /**
+     * @return When {@code name} vanished, even if they're offline now, or empty if they aren't vanished.
+     */
+    public Optional<Instant> getVanishedSince(String name)
+    {
+        return Optional.ofNullable(stateByName.get(nameKey(name)))
+                       .map(VanishState::since);
+    }
+
+    /**
+     * @return Since when everyone could see {@code player}: when they last unvanished, or when they joined.
+     */
+    public Instant getVisibleSince(Player player)
+    {
+        return unvanishedAt.getOrDefault(player.getUniqueId(), Instant.ofEpochMilli(player.getLastLogin()));
     }
 
     @Override
@@ -144,18 +173,20 @@ public class VanishService extends FreedomService implements IVanishService
      */
     public void vanish(Player player, boolean silent)
     {
-        silentByName.put(nameKey(player), silent);
+        final VanishState state = new VanishState(silent, Instant.now());
+        stateByName.put(nameKey(player), state);
         vanishedOnline.add(player.getUniqueId());
         applyVisibility(player);
-        save(repository.save(nameKey(player), silent), player);
+        save(repository.save(nameKey(player), state), player);
         player.sendActionBar(silent ? silentActionBar : actionBar);
         refreshDisplay(player);
     }
 
     public void unvanish(Player player)
     {
-        silentByName.remove(nameKey(player));
+        stateByName.remove(nameKey(player));
         vanishedOnline.remove(player.getUniqueId());
+        unvanishedAt.put(player.getUniqueId(), Instant.now());
         applyVisibility(player);
         save(repository.delete(nameKey(player)), player);
         player.sendActionBar(Component.empty());
@@ -169,8 +200,8 @@ public class VanishService extends FreedomService implements IVanishService
     public void announceFakeQuit(Player player)
     {
         final Map<Boolean, List<Player>> byAdmin = onlineByAdmin();
-        plugin.joinLeaveMessages().announceQuit(player, byAdmin.get(false), Component.empty());
-        plugin.joinLeaveMessages().announceQuit(player, byAdmin.get(true), fakeTag);
+        plugin.joinLeaveMessages().announceQuit(player, byAdmin.get(false), Component.empty(), false);
+        plugin.joinLeaveMessages().announceQuit(player, byAdmin.get(true), fakeTag, true);
         plugin.joinLeaveMessages().relayQuitToDiscord(player);
     }
 
@@ -180,8 +211,8 @@ public class VanishService extends FreedomService implements IVanishService
     public void announceFakeJoin(Player player)
     {
         final Map<Boolean, List<Player>> byAdmin = onlineByAdmin();
-        plugin.joinLeaveMessages().announceJoin(player, byAdmin.get(false), Component.empty());
-        plugin.joinLeaveMessages().announceJoin(player, byAdmin.get(true), fakeTag);
+        plugin.joinLeaveMessages().announceJoin(player, byAdmin.get(false), Component.empty(), false);
+        plugin.joinLeaveMessages().announceJoin(player, byAdmin.get(true), fakeTag, true);
         plugin.joinLeaveMessages().relayJoinToDiscord(player);
     }
 
@@ -229,7 +260,7 @@ public class VanishService extends FreedomService implements IVanishService
     public void onPlayerJoinAnnounce(PlayerJoinEvent event)
     {
         if (isVanished(event.getPlayer()))
-            plugin.joinLeaveMessages().announceJoin(event.getPlayer(), onlineByAdmin().get(true), vanishedTag);
+            plugin.joinLeaveMessages().announceJoin(event.getPlayer(), onlineByAdmin().get(true), vanishedTag, true);
     }
 
     /**
@@ -242,9 +273,10 @@ public class VanishService extends FreedomService implements IVanishService
         final Player player = event.getPlayer();
 
         if (isVanished(player))
-            plugin.joinLeaveMessages().announceQuit(player, onlineByAdmin().get(true), vanishedTag);
+            plugin.joinLeaveMessages().announceQuit(player, onlineByAdmin().get(true), vanishedTag, true);
 
         vanishedOnline.remove(player.getUniqueId());
+        unvanishedAt.remove(player.getUniqueId());
 
         // Bukkit keeps player metadata across relogs, so it would otherwise outlive a lost admin rank
         player.removeMetadata(VANISHED_METADATA, plugin);
@@ -265,22 +297,66 @@ public class VanishService extends FreedomService implements IVanishService
                 });
     }
 
+    /**
+     * A vanished player's own death goes only to admins. A death they caused goes as it is to
+     * whoever can see them and as a plain "died" to everyone else, so the message can't name them.
+     * Either way the event's message is cleared, which keeps it off Discord too.
+     */
     @EventHandler
     public void onPlayerDeath(PlayerDeathEvent event)
     {
-        Optional.ofNullable(event.deathMessage())
-                .filter(message -> isVanished(event.getPlayer()))
-                .ifPresent(message ->
-                {
-                    event.deathMessage(null);
-                    tellAdmins(message);
-                });
+        final Component message = event.deathMessage();
+        if (message == null)
+            return;
+
+        if (isVanished(event.getPlayer()))
+        {
+            event.deathMessage(null);
+            tellAdmins(message);
+            return;
+        }
+
+        vanishedKiller(event).ifPresent(killer ->
+        {
+            final Component tagged = Component.textOfChildren(vanishedTag, message);
+            final Component anonymous = Component.translatable("death.attack.generic", event.getPlayer().displayName());
+
+            event.deathMessage(null);
+            server.getConsoleSender().sendMessage(tagged);
+            server.getOnlinePlayers().forEach(viewer -> viewer.sendMessage(canSee(viewer, killer) ? tagged : anonymous));
+        });
     }
 
+    /**
+     * Tells a pet's owner it "died" instead of naming a vanished killer they can't see.
+     */
+    @EventHandler
+    public void onTameableDeathMessage(TameableDeathMessageEvent event)
+    {
+        final Tameable pet = event.getEntity();
+
+        Optional.ofNullable(pet.getKiller())
+                .filter(this::isVanished)
+                .filter(killer -> !(pet.getOwner() instanceof Player owner) || !canSee(owner, killer))
+                .ifPresent(killer -> event.deathMessage(Component.translatable("death.attack.generic", pet.name())));
+    }
+
+    /**
+     * Applies stored vanish to a joining admin. Anyone else is shown to everyone, because Bukkit
+     * remembers who hid a player across a relog, and so does the metadata across a reload. Without
+     * this, someone who lost admin, or an impostor on a vanished admin's name, would stay invisible
+     * to whoever was online before.
+     */
     private void restore(Player player)
     {
-        if (!silentByName.containsKey(nameKey(player)) || !plugin.ranks().isAdmin(player))
+        // The metadata survives a reload, so it still marks who was vanished if loading them failed
+        final boolean wasVanished = stateByName.containsKey(nameKey(player)) || player.hasMetadata(VANISHED_METADATA);
+        if (!wasVanished || !plugin.ranks().isAdmin(player))
+        {
+            player.removeMetadata(VANISHED_METADATA, plugin);
+            updateViewers(player);
             return;
+        }
 
         vanishedOnline.add(player.getUniqueId());
         applyVisibility(player);
@@ -307,6 +383,15 @@ public class VanishService extends FreedomService implements IVanishService
         else
             subject.removeMetadata(VANISHED_METADATA, plugin);
 
+        updateViewers(subject);
+    }
+
+    /**
+     * Shows {@code subject} to every other online player allowed to see them, and hides them
+     * from the rest.
+     */
+    private void updateViewers(Player subject)
+    {
         server.getOnlinePlayers()
               .stream()
               .filter(viewer -> !viewer.equals(subject))
@@ -342,6 +427,19 @@ public class VanishService extends FreedomService implements IVanishService
     }
 
     /**
+     * The vanished player a death message would name, either as what dealt the killing blow (an
+     * arrow's shooter, say) or as the last player to hit the victim, as in "doommed to fall by".
+     */
+    private Optional<Player> vanishedKiller(PlayerDeathEvent event)
+    {
+        return Stream.of(event.getDamageSource().getCausingEntity(), event.getPlayer().getKiller())
+                     .filter(Player.class::isInstance)
+                     .map(Player.class::cast)
+                     .filter(this::isVanished)
+                     .findFirst();
+    }
+
+    /**
      * Redraws {@code player}'s tab list entry and nametag, which both carry the vanish tag.
      */
     private void refreshDisplay(Player player)
@@ -350,12 +448,53 @@ public class VanishService extends FreedomService implements IVanishService
         plugin.ranks().updatePlayerTeam(player);
     }
 
+    private void tick()
+    {
+        recheckRanks();
+        sendActionBars();
+    }
+
     private void sendActionBars()
     {
         vanishedOnline.stream()
                       .map(server::getPlayer)
                       .filter(Objects::nonNull)
                       .forEach(player -> player.sendActionBar(isSilent(player) ? silentActionBar : actionBar));
+    }
+
+    /**
+     * Keeps vanish in step with ranks, which TFM changes without telling Sundries. Anyone vanished
+     * who is no longer admin is unvanished, and every vanished player is shown to or hidden from
+     * each viewer again, so promoting or demoting a viewer takes effect too.
+     */
+    private void recheckRanks()
+    {
+        // Collected first, since unvanishing removes from vanishedOnline
+        vanishedOnline.stream()
+                      .map(server::getPlayer)
+                      .filter(Objects::nonNull)
+                      .filter(player -> !plugin.ranks().isAdmin(player))
+                      .toList()
+                      .forEach(this::dropLostAdmin);
+
+        vanishedOnline.stream()
+                      .map(server::getPlayer)
+                      .filter(Objects::nonNull)
+                      .forEach(this::updateViewers);
+    }
+
+    /**
+     * Unvanishes {@code player} after they lost admin, with a fake join unless they vanished
+     * silently, since non-admins last saw them leave.
+     */
+    private void dropLostAdmin(Player player)
+    {
+        final boolean silent = isSilent(player);
+        unvanish(player);
+        if (!silent)
+            announceFakeJoin(player);
+
+        player.sendMessage(lostAdminMessage);
     }
 
     private void save(Mono<Void> write, Player player)
@@ -369,6 +508,11 @@ public class VanishService extends FreedomService implements IVanishService
 
     private static String nameKey(Player player)
     {
-        return player.getName().toLowerCase(Locale.ROOT);
+        return nameKey(player.getName());
+    }
+
+    private static String nameKey(String name)
+    {
+        return name.toLowerCase(Locale.ROOT);
     }
 }

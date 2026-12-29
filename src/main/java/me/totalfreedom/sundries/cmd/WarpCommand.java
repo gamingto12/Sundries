@@ -45,7 +45,10 @@ public abstract class WarpCommand extends SundriesCommand
         return warp.creator().equals(sender.getUniqueId()) || plugin().ranks().hasPermission(sender, othersPermission);
     }
 
-    protected void listWarps(Player sender)
+    /**
+     * Shows one page of warp names, with clickable arrows to the pages either side.
+     */
+    protected void listWarps(Player sender, int page)
     {
         final List<String> names = warps().getWarpNames();
 
@@ -55,6 +58,6 @@ public abstract class WarpCommand extends SundriesCommand
             return;
         }
 
-        success(sender, "<success>Warps: <highlight><warps></highlight>", nameList("warps", names));
+        showNamePage(sender, "Warps", names, page, next -> listWarps(sender, next));
     }
 }

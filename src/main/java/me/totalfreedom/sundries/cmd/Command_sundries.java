@@ -6,9 +6,11 @@ import net.kyori.adventure.text.minimessage.tag.resolver.Placeholder;
 
 import me.totalfreedom.api.BuildInfo;
 import me.totalfreedom.api.cmd.annotation.*;
+import me.totalfreedom.api.cmd.SourceType;
+import me.totalfreedom.sundries.importer.EssentialsImporter;
 import me.totalfreedom.totalfreedommod.config.ConfigEntry;
 
-@Command(name = "sundries", description = "Shows information about Sundries or reloads it", usage = "/sundries [reload]", aliases = {"tfs"})
+@Command(name = "sundries", description = "Shows information about Sundries or reloads it", usage = "/sundries [reload | import essentials]", aliases = {"tfs"})
 @Permission(permission = "tfm.server.info")
 public class Command_sundries extends SundriesCommand
 {
@@ -32,6 +34,14 @@ public class Command_sundries extends SundriesCommand
             "<success><name> v<version> reloaded.",
             Placeholder.unparsed("name", sundries().getPluginMeta().getName()),
             Placeholder.unparsed("version", sundries().getPluginMeta().getVersion()));
+    }
+
+    @Subcommand("import essentials")
+    @Permission(permission = "tfm.server.reload", source = SourceType.ONLY_CONSOLE)
+    @Callback
+    public void importEssentials(CommandSender sender)
+    {
+        services().require(EssentialsImporter.class).importAll(sender);
     }
 
     @Callback

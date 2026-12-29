@@ -1,6 +1,7 @@
 package me.totalfreedom.sundries.vanish;
 
 import java.sql.*;
+import java.time.Instant;
 import java.util.HashMap;
 import java.util.Map;
 
@@ -23,37 +24,41 @@ public class VanishRepository
         try (Connection connection = database.borrowConnection();
              Statement statement = connection.createStatement())
         {
-            statement.execute("CREATE TABLE IF NOT EXISTS vanished (name TEXT PRIMARY KEY, silent INTEGER NOT NULL)");
+            statement.execute("CREATE TABLE IF NOT EXISTS vanished (name TEXT PRIMARY KEY, silent INTEGER NOT NULL, since INTEGER NOT NULL DEFAULT 0)");
         }
+
+        database.addColumnIfMissing("vanished", "since", "INTEGER NOT NULL DEFAULT 0");
     }
 
     /**
-     * @return The lowercased name of every vanished player, to whether they vanished silently.
+     * @return The lowercased name of every vanished player, to how and when they vanished.
      */
-    public Map<String, Boolean> loadAll() throws SQLException
+    public Map<String, VanishState> loadAll() throws SQLException
     {
-        final Map<String, Boolean> vanished = new HashMap<>();
+        final Map<String, VanishState> vanished = new HashMap<>();
 
         try (Connection connection = database.borrowConnection();
              Statement statement = connection.createStatement();
-             ResultSet results = statement.executeQuery("SELECT name, silent FROM vanished"))
+             ResultSet results = statement.executeQuery("SELECT name, silent, since FROM vanished"))
         {
             while (results.next())
-                vanished.put(results.getString("name"), results.getBoolean("silent"));
+                vanished.put(results.getString("name"),
+                        new VanishState(results.getBoolean("silent"), Instant.ofEpochMilli(results.getLong("since"))));
         }
 
         return vanished;
     }
 
-    public Mono<Void> save(String name, boolean silent)
+    public Mono<Void> save(String name, VanishState state)
     {
         return Mono.<Void>fromCallable(() ->
         {
             try (Connection connection = database.borrowConnection();
-                 PreparedStatement statement = connection.prepareStatement("INSERT OR REPLACE INTO vanished (name, silent) VALUES (?, ?)"))
+                 PreparedStatement statement = connection.prepareStatement("INSERT OR REPLACE INTO vanished (name, silent, since) VALUES (?, ?, ?)"))
             {
                 statement.setString(1, name);
-                statement.setBoolean(2, silent);
+                statement.setBoolean(2, state.silent());
+                statement.setLong(3, state.since().toEpochMilli());
                 statement.executeUpdate();
             }
             return null;

@@ -115,6 +115,25 @@ public class HomeService extends FreedomService
     }
 
     /**
+     * Stores {@code imported} homes past the per-player limit, skipping any name a player already
+     * has, then hands {@code callback} how many were new, on the main thread.
+     */
+    public void importHomes(Map<UUID, List<Home>> imported, Consumer<Integer> callback)
+    {
+        plugin.database().readAsync("Sundries/importHomes", repository.importHomes(imported),
+                added ->
+                {
+                    // Online players' homes are cached, so they're reloaded to pick up the new ones
+                    imported.keySet()
+                            .stream()
+                            .filter(uuid -> server.getPlayer(uuid) != null)
+                            .forEach(this::loadHomes);
+                    callback.accept(added);
+                },
+                () -> callback.accept(0));
+    }
+
+    /**
      * Deletes a home, then hands {@code callback} the deleted home on the main thread, or empty if
      * {@code uuid} had none with that name.
      */

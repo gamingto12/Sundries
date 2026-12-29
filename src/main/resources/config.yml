@@ -3,8 +3,13 @@ messages:
   success_color: '#24d169'
   highlight_color: '#2a92c9'
 
-server:
-  rules: []
+welcome:
+  # MiniMessage, sent to each player when they join. <player> is their name, and <online> is how many
+  # players they can see online. '' turns it off.
+  message: |-
+    <success>Welcome, <highlight><player></highlight>!
+    Please read the <highlight>/rules</highlight>. See <highlight>/info</highlight> for our Discord and forum.
+    Players online: <highlight><online></highlight>
 
 teleport:
   invulnerability_seconds: 4
@@ -29,13 +34,21 @@ teleport:
     - warm_ocean
 
 homes:
-  max_per_player: 3
+  max_per_player: 15
 
 warps:
-  max_per_player: 10
+  max_per_player: 15
 
 kits:
-  max_per_player: 10
+  max_per_player: 15
+
+radar:
+  # The furthest /radar can look, in blocks, and how far it looks without a radius.
+  max_radius: 200
+
+signs:
+  # How many times a second one player can use signs, the same as Essentials's sign-use-per-second.
+  uses_per_second: 4
 
 mail:
   max_length: 256
@@ -45,6 +58,15 @@ mail:
   max_inbox: 100
   # /mail sendall only reaches players who joined within this many days.
   sendall_days: 30
+
+powertools:
+  # How long ops wait between powertool uses. Admins don't wait.
+  op_cooldown_millis: 500
+  # /cmdspy shows an op's first use of a powertool, then one in every this many. Admins' uses are
+  # never shown. The console logs every use either way.
+  op_spy_interval: 5
+  # MiniMessage. Put in front of powertool commands in /cmdspy.
+  spy_tag: '<highlight>[PT] '
 
 afk:
   # Seconds without moving, interacting, chatting, fishing, or running a command before a player
@@ -60,9 +82,12 @@ vanish:
   # admins may see. The same for silent vanish; only the action bar shows [S].
   tab_tag: '<highlight>[V] '
   # Shown above the hotbar while vanished, re-sent every action_bar_interval_ticks (20 = 1 second).
+  # Vanish also re-checks ranks at that interval, so a demoted admin is unvanished within it.
   action_bar: '<success>You are vanished <highlight>[V]'
   silent_action_bar: '<success>You are vanished <highlight>[S]'
   action_bar_interval_ticks: 40
   # Put in front of the join and quit messages admins see for a vanished admin.
   fake_tag: '<success>[fake] '
   vanished_tag: '<success>[vanished] '
+  # Sent to a vanished admin who lost admin and was unvanished because of it.
+  lost_admin: '<gray>You are no longer vanished, since you are no longer an admin.'

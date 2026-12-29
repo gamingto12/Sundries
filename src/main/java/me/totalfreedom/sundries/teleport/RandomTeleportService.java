@@ -9,6 +9,10 @@ import org.bukkit.Location;
 import org.bukkit.World;
 import org.bukkit.entity.Player;
 
+import net.kyori.adventure.text.minimessage.MiniMessage;
+import net.kyori.adventure.text.minimessage.tag.resolver.Placeholder;
+import net.kyori.adventure.text.minimessage.tag.resolver.TagResolver;
+
 import me.totalfreedom.totalfreedommod.FreedomPlugin;
 import me.totalfreedom.sundries.config.ConfigEntry;
 import me.totalfreedom.sundries.config.MainConfig;
@@ -45,6 +49,30 @@ public class RandomTeleportService extends FreedomService
     {
         final long remainingMillis = cooldownEnds.getOrDefault(uuid, 0L) - System.currentTimeMillis();
         return remainingMillis <= 0 ? 0 : TimeUnit.MILLISECONDS.toSeconds(remainingMillis + 999);
+    }
+
+    /**
+     * Teleports {@code player} randomly unless they're still cooling down, which admins skip, and
+     * tells them how it went. {@code /tpr} and {@code [RandomTeleport]} signs both go through here.
+     */
+    public void teleportRandomly(Player player)
+    {
+        final long remaining = getRemainingCooldown(player.getUniqueId());
+
+        if (remaining > 0 && !plugin.ranks().isAdmin(player))
+        {
+            tell(player, "<red>You must wait <seconds>s before teleporting randomly again.",
+                    Placeholder.unparsed("seconds", String.valueOf(remaining)));
+            return;
+        }
+
+        teleport(player).thenAccept(teleported ->
+        {
+            if (teleported)
+                tell(player, "<success>Teleported to a random location.");
+            else
+                tell(player, "<red>Could not find a safe location. Try again.");
+        });
     }
 
     /**
@@ -96,5 +124,10 @@ public class RandomTeleportService extends FreedomService
         final double angle = ThreadLocalRandom.current().nextDouble() * Math.PI * 2;
 
         return world.getSpawnLocation().add(Math.cos(angle) * distance, 0, Math.sin(angle) * distance);
+    }
+
+    private void tell(Player player, String message, TagResolver... resolvers)
+    {
+        player.sendMessage(MiniMessage.miniMessage().deserialize(message, config.getMessageColors(), TagResolver.resolver(resolvers)));
     }
 }

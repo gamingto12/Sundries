@@ -2,8 +2,6 @@ package me.totalfreedom.sundries.cmd;
 
 import java.util.List;
 
-import org.bukkit.attribute.Attribute;
-import org.bukkit.attribute.AttributeInstance;
 import org.bukkit.command.CommandSender;
 import org.bukkit.entity.Player;
 
@@ -12,6 +10,7 @@ import me.totalfreedom.api.cmd.annotation.Command;
 import me.totalfreedom.api.cmd.annotation.Completer;
 import me.totalfreedom.api.cmd.annotation.Permission;
 import me.totalfreedom.api.cmd.SourceType;
+import me.totalfreedom.sundries.util.Healing;
 
 @Command(name = "heal", description = "Restores player health fully.", usage = "/heal [player]")
 @Permission(permission = "tfm.player.heal", source = SourceType.ONLY_IN_GAME)
@@ -36,19 +35,11 @@ public class Command_heal extends SundriesCommand
     @Permission(permission = "tfm.admin.heal.others")
     public void healOthers(Player sender, Player target)
     {
-        final AttributeInstance maxHealth = target.getAttribute(Attribute.MAX_HEALTH);
-
-        if (maxHealth == null)
+        if (!Healing.healFully(target))
         {
             msg(sender, "<red>Could not determine maximum health.");
             return;
         }
-
-        target.setHealth(maxHealth.getValue());
-        target.setFoodLevel(20);
-        target.setSaturation(20.0F);
-        target.setFireTicks(0);
-        target.clearActivePotionEffects();
 
         if (sender.equals(target))
             success(sender, "<success>You have been fully healed.");
