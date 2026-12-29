@@ -1,6 +1,7 @@
 package me.totalfreedom.sundries.vanish;
 
 import java.sql.SQLException;
+import java.time.Instant;
 import java.util.*;
 import java.util.stream.Collectors;
 import java.util.stream.Stream;
@@ -53,10 +54,12 @@ public class VanishService extends FreedomService implements IVanishService
     private final MainConfig config;
     private final VanishRepository repository;
     private final PersistenceQueue writes = new PersistenceQueue("vanish");
-    // Everyone vanished, online or not, by lowercased name, to whether they vanished silently
-    private final Map<String, Boolean> silentByName = new HashMap<>();
+    // Everyone vanished, online or not, by lowercased name, to how and when they vanished
+    private final Map<String, VanishState> stateByName = new HashMap<>();
     // The online players vanish currently applies to
     private final Set<UUID> vanishedOnline = new HashSet<>();
+    // When each online player who has unvanished since joining did so
+    private final Map<UUID, Instant> unvanishedAt = new HashMap<>();
 
     private Component fakeTag = Component.empty();
     private Component vanishedTag = Component.empty();
@@ -86,7 +89,7 @@ public class VanishService extends FreedomService implements IVanishService
         try
         {
             repository.createTable();
-            silentByName.putAll(repository.loadAll());
+            stateByName.putAll(repository.loadAll());
         }
         catch (SQLException ex)
         {
@@ -110,8 +113,9 @@ public class VanishService extends FreedomService implements IVanishService
         writes.await(SAVE_TIMEOUT_MILLIS);
         if (tickTask != null)
             tickTask.cancel();
-        silentByName.clear();
+        stateByName.clear();
         vanishedOnline.clear();
+        unvanishedAt.clear();
     }
 
     @Override
@@ -122,7 +126,26 @@ public class VanishService extends FreedomService implements IVanishService
 
     public boolean isSilent(Player player)
     {
-        return isVanished(player) && silentByName.getOrDefault(nameKey(player), false);
+        return isVanished(player) && Optional.ofNullable(stateByName.get(nameKey(player)))
+                                             .filter(VanishState::silent)
+                                             .isPresent();
+    }
+
+    /**
+     * @return When {@code name} vanished, even if they're offline now, or empty if they aren't vanished.
+     */
+    public Optional<Instant> getVanishedSince(String name)
+    {
+        return Optional.ofNullable(stateByName.get(nameKey(name)))
+                       .map(VanishState::since);
+    }
+
+    /**
+     * @return Since when everyone could see {@code player}: when they last unvanished, or when they joined.
+     */
+    public Instant getVisibleSince(Player player)
+    {
+        return unvanishedAt.getOrDefault(player.getUniqueId(), Instant.ofEpochMilli(player.getLastLogin()));
     }
 
     @Override
@@ -150,18 +173,20 @@ public class VanishService extends FreedomService implements IVanishService
      */
     public void vanish(Player player, boolean silent)
     {
-        silentByName.put(nameKey(player), silent);
+        final VanishState state = new VanishState(silent, Instant.now());
+        stateByName.put(nameKey(player), state);
         vanishedOnline.add(player.getUniqueId());
         applyVisibility(player);
-        save(repository.save(nameKey(player), silent), player);
+        save(repository.save(nameKey(player), state), player);
         player.sendActionBar(silent ? silentActionBar : actionBar);
         refreshDisplay(player);
     }
 
     public void unvanish(Player player)
     {
-        silentByName.remove(nameKey(player));
+        stateByName.remove(nameKey(player));
         vanishedOnline.remove(player.getUniqueId());
+        unvanishedAt.put(player.getUniqueId(), Instant.now());
         applyVisibility(player);
         save(repository.delete(nameKey(player)), player);
         player.sendActionBar(Component.empty());
@@ -251,6 +276,7 @@ public class VanishService extends FreedomService implements IVanishService
             plugin.joinLeaveMessages().announceQuit(player, onlineByAdmin().get(true), vanishedTag, true);
 
         vanishedOnline.remove(player.getUniqueId());
+        unvanishedAt.remove(player.getUniqueId());
 
         // Bukkit keeps player metadata across relogs, so it would otherwise outlive a lost admin rank
         player.removeMetadata(VANISHED_METADATA, plugin);
@@ -324,7 +350,7 @@ public class VanishService extends FreedomService implements IVanishService
     private void restore(Player player)
     {
         // The metadata survives a reload, so it still marks who was vanished if loading them failed
-        final boolean wasVanished = silentByName.containsKey(nameKey(player)) || player.hasMetadata(VANISHED_METADATA);
+        final boolean wasVanished = stateByName.containsKey(nameKey(player)) || player.hasMetadata(VANISHED_METADATA);
         if (!wasVanished || !plugin.ranks().isAdmin(player))
         {
             player.removeMetadata(VANISHED_METADATA, plugin);
@@ -482,6 +508,11 @@ public class VanishService extends FreedomService implements IVanishService
 
     private static String nameKey(Player player)
     {
-        return player.getName().toLowerCase(Locale.ROOT);
+        return nameKey(player.getName());
+    }
+
+    private static String nameKey(String name)
+    {
+        return name.toLowerCase(Locale.ROOT);
     }
 }
