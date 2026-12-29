@@ -42,6 +42,10 @@ warps:
 kits:
   max_per_player: 15
 
+radar:
+  # The furthest /radar can look, in blocks, and how far it looks without a radius.
+  max_radius: 200
+
 signs:
   # How many times a second one player can use signs, the same as Essentials's sign-use-per-second.
   uses_per_second: 4
