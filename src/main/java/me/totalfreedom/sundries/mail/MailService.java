@@ -302,7 +302,7 @@ public class MailService extends FreedomService
                 Placeholder.parsed("new", mail.read() ? "" : "<success>[new]</success> "),
                 Placeholder.unparsed("sender", senderName(mail.sender())),
                 Placeholder.unparsed("sent", SENT_FORMAT.format(mail.sentAt())),
-                Placeholder.component("message", ChatFormatting.format(mail.message())));
+                Placeholder.component("message", ChatFormatting.format(mail.message(), mail.sender().equals(CONSOLE_SENDER))));
     }
 
     /**

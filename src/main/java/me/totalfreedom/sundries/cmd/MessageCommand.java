@@ -63,7 +63,7 @@ public abstract class MessageCommand extends SundriesCommand
             return;
         }
 
-        final Component formatted = ChatFormatting.format(message);
+        final Component formatted = ChatFormatting.format(message, !(sender instanceof Player));
 
         success(sender, "<success>[you -> <highlight><target></highlight>] <white><message>",
                 senderName("target", target),
