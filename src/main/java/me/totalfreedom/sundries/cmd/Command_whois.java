@@ -49,7 +49,7 @@ public class Command_whois extends SundriesCommand
                 location.getBlockX(), location.getBlockY(), location.getBlockZ()));
         line(sender, "Playtime", String.format("%s (%s active)",
                 Durations.format(playtime.total()), Durations.format(playtime.active())));
-        line(sender, "Money", String.format("%d coins", plugin().economy().getEcoPlayer(target).getWalletBalance()));
+        line(sender, "Money", String.format("%d coins", plugin().economy().player(target).wallet().balance()));
         line(sender, "IP", Optional.ofNullable(FUtil.sanitizeIp(sender, data.getIp())).orElse("unknown"));
         line(sender, "Gamemode", target.getGameMode().name().toLowerCase());
         line(sender, "God mode", yesNo(target.isInvulnerable()));
