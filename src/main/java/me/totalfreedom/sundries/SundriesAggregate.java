@@ -29,6 +29,7 @@ import me.totalfreedom.sundries.sign.KitSign;
 import me.totalfreedom.sundries.sign.MailSign;
 import me.totalfreedom.sundries.sign.RandomTeleportSign;
 import me.totalfreedom.sundries.sign.RepairSign;
+import me.totalfreedom.sundries.skull.SkullService;
 import me.totalfreedom.sundries.sign.SignService;
 import me.totalfreedom.sundries.sign.StationSign;
 import me.totalfreedom.sundries.sign.TimeSign;
@@ -81,6 +82,7 @@ public class SundriesAggregate
         services.register(MessageService.class, api -> new MessageService(api, database));
         services.register(PowertoolService.class, api -> new PowertoolService(api, config, database));
         services.register(InfoService.class, api -> new InfoService(api, plugin, config));
+        services.register(SkullService.class, SkullService::new);
         services.register(WelcomeService.class, api -> new WelcomeService(api, config));
         final AfkService afk = services.register(AfkService.class, api -> new AfkService(api, config));
         final VanishService vanish = services.register(VanishService.class, api -> new VanishService(api, config, database));
