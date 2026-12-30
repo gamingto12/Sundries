@@ -25,7 +25,7 @@ import me.totalfreedom.api.cmd.SourceType;
 
 @Command(
         name = "tps",
-        description = "Shows the server's TPS, memory, and entity counts.",
+        description = "Shows the server's TPS and memory.",
         usage = "/tps",
         aliases = {"lagcheck", "lagsource"})
 @Permission(permission = "tfm.player.tps", source = SourceType.BOTH)
@@ -46,8 +46,6 @@ public class Command_tps extends SundriesCommand
     @Cooldown(5)
     public void showTps(CommandSender sender)
     {
-        success(sender, "<success><bold>Lag Diagnostics Report:");
-
         final double[] tps = server().getTPS();
         success(sender, "<success>TPS <highlight>1m: <tps1> <highlight>5m: <tps2> <highlight>15m: <tps3>",
                 tpsPlaceholder("tps1", tps[0]),
@@ -61,6 +59,9 @@ public class Command_tps extends SundriesCommand
                 Placeholder.unparsed("used", String.valueOf(usedMB)),
                 Placeholder.unparsed("max", String.valueOf(maxMB)));
 
+        if (!plugin().ranks().hasPermission(sender, "tfm.admin.tps"))
+            return;
+
         Bukkit.getWorlds().forEach(world ->
         {
             final int chunkCount = world.getLoadedChunks().length;
@@ -70,9 +71,6 @@ public class Command_tps extends SundriesCommand
                     Placeholder.unparsed("chunks", String.valueOf(chunkCount)),
                     Placeholder.unparsed("entities", String.valueOf(entityCount)));
         });
-
-        if (!plugin().ranks().hasPermission(sender, "tfm.admin.tps"))
-            return;
 
         final List<ChunkLoad> heaviest = Bukkit.getWorlds().stream()
                 .flatMap(world -> Arrays.stream(world.getLoadedChunks()))
