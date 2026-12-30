@@ -17,6 +17,7 @@ public enum ConfigEntry
     HOMES_MAX_PER_PLAYER("homes.max_per_player"),
     WARPS_MAX_PER_PLAYER("warps.max_per_player"),
     KITS_MAX_PER_PLAYER("kits.max_per_player"),
+    RADAR_MAX_RADIUS("radar.max_radius"),
     MAIL_MAX_LENGTH("mail.max_length"),
     MAIL_PER_MINUTE("mail.per_minute"),
     MAIL_MAX_INBOX("mail.max_inbox"),
