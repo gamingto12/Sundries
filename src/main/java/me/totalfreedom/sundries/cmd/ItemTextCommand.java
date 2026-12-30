@@ -41,6 +41,16 @@ public abstract class ItemTextCommand extends SundriesCommand
 
         change.accept(item);
 
+        return replaceHeldItem(sender, item);
+    }
+
+    /**
+     * Puts {@code item} in {@code sender}'s main hand, unless TFM's item scan would delete it.
+     *
+     * @return Whether it was replaced. If not, {@code sender} has been told why.
+     */
+    protected boolean replaceHeldItem(Player sender, ItemStack item)
+    {
         if (plugin().itemValidator().isCursed(item))
         {
             msg(sender, "<red>That text is too long for an item.");
