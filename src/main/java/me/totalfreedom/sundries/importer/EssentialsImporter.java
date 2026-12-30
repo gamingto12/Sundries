@@ -6,7 +6,6 @@ import java.nio.file.Files;
 import java.nio.file.Path;
 import java.time.Instant;
 import java.util.*;
-import java.util.function.Predicate;
 import java.util.regex.Pattern;
 import java.util.stream.IntStream;
 import java.util.stream.Stream;
@@ -29,6 +28,7 @@ import me.totalfreedom.sundries.kit.KitService;
 import me.totalfreedom.sundries.mail.Mail;
 import me.totalfreedom.sundries.mail.MailService;
 import me.totalfreedom.sundries.teleport.StoredLocation;
+import me.totalfreedom.sundries.teleport.TeleportService;
 import me.totalfreedom.sundries.util.FLog;
 import me.totalfreedom.sundries.warp.Warp;
 import me.totalfreedom.sundries.warp.WarpService;
@@ -36,8 +36,9 @@ import me.totalfreedom.totalfreedommod.FreedomPlugin;
 import me.totalfreedom.totalfreedommod.FreedomService;
 
 /**
- * Copies Essentials's homes, warps, mail, and kits into Sundries. Anything Sundries already has is
- * skipped, and renamed warps and kits come out the same each time, so it's safe to run again.
+ * Copies Essentials's homes, warps, mail, kits, logout locations, and /tptoggle settings into
+ * Sundries. Anything Sundries already has is skipped, and renamed warps and kits come out the same
+ * each time, so it's safe to run again.
  */
 public class EssentialsImporter extends FreedomService
 {
@@ -52,11 +53,12 @@ public class EssentialsImporter extends FreedomService
     private final WarpService warps;
     private final MailService mail;
     private final KitService kits;
+    private final TeleportService teleports;
 
     private boolean running;
 
     public EssentialsImporter(FreedomPlugin plugin, MainConfig config, HomeService homes, WarpService warps,
-            MailService mail, KitService kits)
+            MailService mail, KitService kits, TeleportService teleports)
     {
         super(plugin);
         this.config = config;
@@ -64,6 +66,7 @@ public class EssentialsImporter extends FreedomService
         this.warps = warps;
         this.mail = mail;
         this.kits = kits;
+        this.teleports = teleports;
     }
 
     @Override
@@ -137,12 +140,15 @@ public class EssentialsImporter extends FreedomService
                                     .sum();
 
         homes.importHomes(files.homes(), newHomes ->
+                teleports.importTeleports(files.logoutLocations(), files.teleportDisabled(), newTeleports ->
         {
             running = false;
             tell(sender, """
                     <success>Imported from Essentials, skipping anything Sundries already had:
                     <highlight><homes></highlight> of <found_homes> homes, <highlight><warps></highlight> of <found_warps> warps, \
-                    <highlight><mail></highlight> of <found_mail> mail, <highlight><kits></highlight> of <found_kits> kits.<kit_note>""",
+                    <highlight><mail></highlight> of <found_mail> mail, <highlight><kits></highlight> of <found_kits> kits, \
+                    <highlight><logouts></highlight> of <found_logouts> logout locations, \
+                    <highlight><disabled></highlight> of <found_disabled> players with /tptoggle off.<kit_note>""",
                     Placeholder.unparsed("homes", String.valueOf(newHomes)),
                     Placeholder.unparsed("found_homes", String.valueOf(foundHomes)),
                     Placeholder.unparsed("warps", String.valueOf(newWarps)),
@@ -151,19 +157,25 @@ public class EssentialsImporter extends FreedomService
                     Placeholder.unparsed("found_mail", String.valueOf(files.mail().size())),
                     Placeholder.unparsed("kits", String.valueOf(newKits)),
                     Placeholder.unparsed("found_kits", String.valueOf(foundKits.size())),
+                    Placeholder.unparsed("logouts", String.valueOf(newTeleports.logoutLocations())),
+                    Placeholder.unparsed("found_logouts", String.valueOf(files.logoutLocations().size())),
+                    Placeholder.unparsed("disabled", String.valueOf(newTeleports.disabled().size())),
+                    Placeholder.unparsed("found_disabled", String.valueOf(files.teleportDisabled().size())),
                     Placeholder.unparsed("kit_note", essentials.isPresent()
                             ? " Kit lines that didn't convert are listed in the console."
                             : " Essentials isn't loaded, so kits were skipped."));
-        });
+        }));
     }
 
     private static EssentialsFiles readFiles(Path folder)
     {
         final Map<UUID, List<Home>> foundHomes = new HashMap<>();
         final List<Mail> foundMail = new ArrayList<>();
+        final Map<UUID, StoredLocation> foundLogouts = new HashMap<>();
+        final Set<UUID> foundDisabled = new HashSet<>();
 
         yamlFiles(folder.resolve("userdata")).forEach(file -> parseUuid(baseName(file))
-                .ifPresent(owner -> readYaml(file, EssentialsImporter::holdsHomesOrMail).ifPresent(user ->
+                .ifPresent(owner -> readYaml(file).ifPresent(user ->
                 {
                     final List<Home> userHomes = readHomes(user);
 
@@ -171,18 +183,14 @@ public class EssentialsImporter extends FreedomService
                         foundHomes.put(owner, userHomes);
 
                     foundMail.addAll(readMail(owner, user));
+                    readLocation(user.getConfigurationSection("logoutlocation"))
+                            .ifPresent(location -> foundLogouts.put(owner, location));
+
+                    if (!user.getBoolean("teleportenabled", true))
+                        foundDisabled.add(owner);
                 })));
 
-        return new EssentialsFiles(foundHomes, readWarps(folder.resolve("warps")), foundMail);
-    }
-
-    /**
-     * Most of the 100,000 or so userdata files are one-time visitors with neither, and checking the
-     * text first skips parsing them.
-     */
-    private static boolean holdsHomesOrMail(String text)
-    {
-        return text.contains("homes:") || text.contains("mail:");
+        return new EssentialsFiles(foundHomes, readWarps(folder.resolve("warps")), foundMail, foundLogouts, foundDisabled);
     }
 
     private static List<Home> readHomes(YamlConfiguration user)
@@ -231,7 +239,7 @@ public class EssentialsImporter extends FreedomService
         final Set<String> taken = new HashSet<>();
 
         return yamlFiles(directory).stream()
-                                   .map(file -> readYaml(file, text -> true).flatMap(yaml -> toWarp(file, yaml)))
+                                   .map(file -> readYaml(file).flatMap(yaml -> toWarp(file, yaml)))
                                    .flatMap(Optional::stream)
                                    .map(warp -> new Warp(uniqueName(warp.name(), taken), warp.creator(), warp.location()))
                                    .toList();
@@ -305,19 +313,14 @@ public class EssentialsImporter extends FreedomService
     }
 
     /**
-     * @return The parsed file, or empty if {@code worthParsing} turns its text down or it can't be read.
+     * @return The parsed file, or empty if it can't be read.
      */
-    private static Optional<YamlConfiguration> readYaml(Path file, Predicate<String> worthParsing)
+    private static Optional<YamlConfiguration> readYaml(Path file)
     {
         try
         {
-            final String text = Files.readString(file, StandardCharsets.UTF_8);
-
-            if (!worthParsing.test(text))
-                return Optional.empty();
-
             final YamlConfiguration yaml = new YamlConfiguration();
-            yaml.loadFromString(text);
+            yaml.loadFromString(Files.readString(file, StandardCharsets.UTF_8));
             return Optional.of(yaml);
         }
         catch (IOException | InvalidConfigurationException ex)
@@ -356,5 +359,6 @@ public class EssentialsImporter extends FreedomService
     /**
      * What was read from Essentials's files, before anything is stored.
      */
-    private record EssentialsFiles(Map<UUID, List<Home>> homes, List<Warp> warps, List<Mail> mail) {}
+    private record EssentialsFiles(Map<UUID, List<Home>> homes, List<Warp> warps, List<Mail> mail,
+            Map<UUID, StoredLocation> logoutLocations, Set<UUID> teleportDisabled) {}
 }

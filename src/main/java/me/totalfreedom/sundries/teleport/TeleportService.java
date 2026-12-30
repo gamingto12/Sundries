@@ -142,6 +142,21 @@ public class TeleportService extends FreedomService
                 () -> callback.accept(Optional.empty()));
     }
 
+    /**
+     * Stores {@code logoutLocations} and who has {@code /tptoggle} off, skipping players Sundries
+     * already has a logout location for, then hands {@code callback} what was new, on the main thread.
+     */
+    public void importTeleports(Map<UUID, StoredLocation> logoutLocations, Set<UUID> disabled, Consumer<TeleportImport> callback)
+    {
+        plugin.database().readAsync("Sundries/importTeleports", repository.importTeleports(logoutLocations, disabled),
+                imported ->
+                {
+                    teleportDisabled.addAll(imported.disabled());
+                    callback.accept(imported);
+                },
+                () -> callback.accept(new TeleportImport(0, Set.of())));
+    }
+
     @EventHandler
     public void onPlayerJoin(PlayerJoinEvent event)
     {

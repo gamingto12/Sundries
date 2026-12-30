@@ -91,7 +91,7 @@ public class SundriesAggregate
             services.register(VanishNametags.class, api -> new VanishNametags(api, vanish));
         services.register(VanishProtections.class, api -> new VanishProtections(api, vanish));
         services.register(VanishCompletions.class, api -> new VanishCompletions(api));
-        services.register(EssentialsImporter.class, api -> new EssentialsImporter(api, config, homes, warps, mail, kits));
+        services.register(EssentialsImporter.class, api -> new EssentialsImporter(api, config, homes, warps, mail, kits, teleports));
         final SignService signs = services.register(SignService.class, api -> new SignService(api, config));
         signs.register(new WarpSign(warps));
         signs.register(new RandomTeleportSign(randomTeleports));

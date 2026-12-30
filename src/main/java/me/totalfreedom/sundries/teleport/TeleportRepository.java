@@ -117,6 +117,57 @@ public class TeleportRepository
         }).subscribeOn(Schedulers.boundedElastic());
     }
 
+    /**
+     * Stores logout locations and who has {@code /tptoggle} off, in one transaction. Players who
+     * have a logout location here are skipped, since theirs is newer, and so is their setting.
+     */
+    public Mono<TeleportImport> importTeleports(Map<UUID, StoredLocation> logoutLocations, Set<UUID> disabled)
+    {
+        return Mono.fromCallable(() ->
+        {
+            try (Connection connection = database.borrowConnection();
+                 PreparedStatement disable = connection.prepareStatement(
+                        "INSERT OR IGNORE INTO teleport_disabled (uuid) SELECT ? "
+                                + "WHERE NOT EXISTS (SELECT 1 FROM logout_location WHERE uuid = ?)");
+                 PreparedStatement locate = connection.prepareStatement(
+                        "INSERT OR IGNORE INTO logout_location (uuid, world, x, y, z, yaw, pitch) VALUES (?, ?, ?, ?, ?, ?, ?)"))
+            {
+                connection.setAutoCommit(false);
+
+                // Loops, since the statement calls throw SQLException, which a lambda can't. The
+                // settings go first, because the locations stored after them would hide them.
+                final Set<UUID> newlyDisabled = new HashSet<>();
+
+                for (final UUID uuid : disabled)
+                {
+                    disable.setString(1, uuid.toString());
+                    disable.setString(2, uuid.toString());
+
+                    if (disable.executeUpdate() > 0)
+                        newlyDisabled.add(uuid);
+                }
+
+                for (final Map.Entry<UUID, StoredLocation> entry : logoutLocations.entrySet())
+                {
+                    locate.setString(1, entry.getKey().toString());
+                    locate.setString(2, entry.getValue().world());
+                    locate.setDouble(3, entry.getValue().x());
+                    locate.setDouble(4, entry.getValue().y());
+                    locate.setDouble(5, entry.getValue().z());
+                    locate.setFloat(6, entry.getValue().yaw());
+                    locate.setFloat(7, entry.getValue().pitch());
+                    locate.addBatch();
+                }
+
+                // An ignored row counts 0, so the sum is the new ones
+                final int added = Arrays.stream(locate.executeBatch())
+                                        .sum();
+                connection.commit();
+                return new TeleportImport(added, newlyDisabled);
+            }
+        }).subscribeOn(Schedulers.boundedElastic());
+    }
+
     private Mono<Optional<StoredLocation>> loadLocation(String table, UUID uuid)
     {
         return Mono.fromCallable(() ->
